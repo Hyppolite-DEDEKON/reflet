@@ -1,0 +1,42 @@
+Reflet shows your Android phone screen on a computer, with sound. All the computer needs is a recent web browser: no software to install, no cable, no account.
+
+HOW IT WORKS
+1. Connect your phone and computer to the same Wi-Fi.
+2. Tap “Partager mon écran” (Share my screen) and type the address shown into the computer’s browser.
+3. Check that the same number appears on both devices, then allow the connection.
+
+WHAT IT’S FOR
+• Show an app or photos on a bigger screen
+• Give a demo or teach a class
+• Watch a game or video on your computer
+• Help someone sitting next to you
+
+ON THE COMPUTER
+• Full-screen view that you can rotate
+• App sound (Android 10 and later)
+• Save a picture of the screen
+• Draw on the image to point something out
+• Up to three computers at once
+
+ON THE PHONE
+• Pause, hide the screen or turn off sound with one tap
+• Dark screen: the phone dims while the computer keeps showing the picture
+• Automatic, smooth or sharp quality
+• Stop sharing at any time from the notification
+
+YOU STAY IN CONTROL
+• Nobody sees your screen without your approval.
+• The picture goes straight from your phone to the computer, without passing through an internet server.
+• No Wi-Fi? Your phone’s hotspot works too.
+
+WHY THESE PERMISSIONS
+• Microphone: Android requires it to send app sound. Reflet never listens to the microphone. You can decline and share without sound.
+• Notifications: to see requests from computers and stop sharing.
+• Display over other apps: optional, for the dark screen and for resuming after a lock.
+
+GOOD TO KNOW
+• The app is currently in French only.
+• Reflet shows your screen. It does not let the computer control the phone.
+• Some apps block screen or sound capture.
+• On Android 15 and later, locking the phone interrupts the picture. When you unlock it, Android asks for your approval again.
+• Video is not encrypted on the local network, so use a Wi-Fi network you trust.

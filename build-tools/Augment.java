@@ -4,6 +4,7 @@ public class Augment {
   static final String[][] ADD = {
     {"android/app/Service","startForeground","(ILandroid/app/Notification;I)V","f"},
     {"android/content/ContextWrapper","startForegroundService","(Landroid/content/Intent;)Landroid/content/ComponentName;",""},
+    {"android/app/Activity","getOnBackInvokedDispatcher","()Landroid/window/OnBackInvokedDispatcher;",""},
     {"android/app/NotificationManager","createNotificationChannel","(Landroid/app/NotificationChannel;)V",""},
     {"android/app/Notification$Builder","<init>","(Landroid/content/Context;Ljava/lang/String;)V",""},
     {"android/app/Notification$Builder","setTimeoutAfter","(J)Landroid/app/Notification$Builder;",""},

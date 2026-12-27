@@ -203,7 +203,7 @@ let held = false;
 function state(m) {
   held = m.hidden; if (m.locked) $('ask').hidden = true; else askSound(m.sound);
   const s = $('status'); s.textContent = m.locked ? 'Téléphone verrouillé' : m.hidden ? 'Écran masqué' : m.paused ? 'En pause' : 'En direct'; s.classList.toggle('still', m.hidden || m.paused);
-  if (m.locked) { $('cover').hidden = false; $('cover').textContent = 'Téléphone verrouillé. Déverrouillez-le pour reprendre le partage.'; }
+  if (m.locked) { $('cover').hidden = false; $('cover').textContent = 'Téléphone verrouillé. Déverrouillez-le, puis acceptez la demande de partage qui s’y affiche.'; }
   else if (m.hidden) { $('cover').hidden = false; $('cover').textContent = 'Écran masqué par le téléphone'; }
   else if (/^(Écran|Téléphone)/.test($('cover').textContent)) { if (m.paused) $('cover').textContent = 'En pause'; else $('cover').textContent = 'L’image arrive'; }
 }

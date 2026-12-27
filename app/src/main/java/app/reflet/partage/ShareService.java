@@ -7,8 +7,10 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.graphics.PixelFormat;
 import android.graphics.drawable.Icon;
@@ -40,6 +42,8 @@ public final class ShareService extends Service implements LocalServer.Listener,
     private static final int TYPE_PROJECTION = 0x20, TYPE_DEVICE = 0x10;
     private static final int NOTE_MAIN = 1, NOTE_REQUEST = 2, NOTE_RESUME = 3;
     private static final long IDLE_LIMIT = 10 * 60 * 1000;
+    /** Une capture coupée si peu de temps après l'extinction de l'écran l'a été par le verrouillage. */
+    private static final long LOCK_WINDOW = 5000;
 
     /** Service actif, ou null. */
     static ShareService current;
@@ -63,7 +67,8 @@ public final class ShareService extends Service implements LocalServer.Listener,
     private boolean paused, hidden, sound, stopping, locked;
     /** Capture coupée par le verrouillage : les ordinateurs attendent la reprise. */
     private boolean suspended, soundBefore, speakerMuted;
-    private long suspendedSince;
+    private long suspendedSince, screenOffAt = -LOCK_WINDOW;
+    private boolean listening;
     /** Fenêtre d'un pixel qui impose la luminosité minimale, ou null. */
     private View dim;
     /** Reprise déjà proposée depuis le dernier verrouillage. */
@@ -122,6 +127,10 @@ public final class ShareService extends Service implements LocalServer.Listener,
         foreground(false);
         openServer();
         idleSince = SystemClock.elapsedRealtime();
+        IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_OFF);
+        f.addAction(Intent.ACTION_USER_PRESENT);
+        registerReceiver(lockEvents, f);
+        listening = true;
         main.postDelayed(watch, 3000);
         changed();
     }
@@ -210,6 +219,8 @@ public final class ShareService extends Service implements LocalServer.Listener,
         if (stopping) return;
         stopping = true;
         main.removeCallbacksAndMessages(null);
+        if (listening) unregisterReceiver(lockEvents);
+        listening = false;
         endedDuration = elapsed();
         endedComputer = lastComputer;
         endedError = error;
@@ -295,10 +306,56 @@ public final class ShareService extends Service implements LocalServer.Listener,
         projection = null;
         keepScreenOn(false);
         lightUp();
-        keepAwake(!viewers().isEmpty());
-        apply();
+        keepAwake(true);
         foreground(false);
-        notes().notify(NOTE_RESUME, resumeNote());
+        apply();
+        if (phoneLocked()) notes().notify(NOTE_RESUME, resumeNote());
+        else offerResume();
+    }
+
+    private boolean phoneLocked() {
+        return ((KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE)).isKeyguardLocked()
+                || !((PowerManager) getSystemService(Context.POWER_SERVICE)).isInteractive();
+    }
+
+    private final BroadcastReceiver lockEvents = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) {
+            if (stopping) return;
+            if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) {
+                screenOffAt = SystemClock.elapsedRealtime();
+                // Chaque déverrouillage a droit à une nouvelle demande.
+                resumeOffered = false;
+            } else if (suspended) {
+                offerResume();
+            }
+        }
+    };
+
+    /** Téléphone déverrouillé : la demande d'Android s'affiche sans avoir à chercher Reflet. */
+    private void offerResume() {
+        changed();
+        if (watcher == null && Settings.canDrawOverlays(this)) {
+            // Android n'autorise l'ouverture depuis l'arrière-plan qu'avec cette autorisation.
+            try {
+                startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+            } catch (RuntimeException e) {
+                Log.w("Reflet", "Ouverture impossible", e);
+            }
+        }
+        // Sinon, ou si l'ouverture a échoué : une notification qui s'affiche par-dessus l'app en cours.
+        main.postDelayed(new Runnable() {
+            @Override public void run() {
+                if (stopping || !suspended || resumeOffered || phoneLocked()) return;
+                notes().cancel(NOTE_RESUME);
+                notes().notify(NOTE_RESUME, resumeNote());
+            }
+        }, 1200);
+    }
+
+    /** L'écran de Reflet affiche la demande : la notification ne sert plus. */
+    void resumeShown() {
+        resumeOffered = true;
+        notes().cancel(NOTE_RESUME);
     }
 
     /** Écran éteint, le téléphone doit encore répondre aux ordinateurs en attente (10 minutes au plus). */
@@ -406,13 +463,23 @@ public final class ShareService extends Service implements LocalServer.Listener,
 
     private final MediaProjection.Callback projectionEnd = new MediaProjection.Callback() {
         @Override public void onStop() {
-            KeyguardManager k = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
-            PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
             if (stopping || projection == null) return;
-            if (k.isKeyguardLocked() || !pm.isInteractive()) suspend();
-            else end(null);
+            if (byLock()) {
+                suspend();
+                return;
+            }
+            // Déverrouillé très vite, l'annonce de l'extinction peut arriver juste après.
+            main.postDelayed(new Runnable() {
+                @Override public void run() {
+                    if (stopping || projection == null) return;
+                    if (byLock()) suspend();
+                    else end(null);
+                }
+            }, 700);
         }
     };
+
+    private boolean byLock() { return phoneLocked() || SystemClock.elapsedRealtime() - screenOffAt < LOCK_WINDOW; }
 
     void setPaused(boolean v) { paused = v; apply(); }
     void setHidden(boolean v) { hidden = v; apply(); }
@@ -454,7 +521,7 @@ public final class ShareService extends Service implements LocalServer.Listener,
                 if (stopping) return;
                 if (viewers().isEmpty()) idleSince = SystemClock.elapsedRealtime();
                 keepScreenOn(live() && !viewers().isEmpty());
-                keepAwake(suspended && !viewers().isEmpty());
+                keepAwake(suspended);
                 updateSpeaker();
                 updateNote();
                 changed();
@@ -513,7 +580,7 @@ public final class ShareService extends Service implements LocalServer.Listener,
     private Notification resumeNote() {
         return new Notification.Builder(this, "demandes")
                 .setSmallIcon(R.drawable.ic_cast).setColor(0xFF1B3FD6)
-                .setContentTitle("Partage en attente").setContentText("Déverrouillez et touchez ici pour reprendre.")
+                .setContentTitle("Partage en attente").setContentText(phoneLocked() ? "Déverrouillez, puis acceptez la demande d’Android." : "Touchez ici, puis acceptez la demande d’Android.")
                 .setContentIntent(open()).setAutoCancel(true)
                 .addAction(action("Arrêter", command(1, STOP))).build();
     }

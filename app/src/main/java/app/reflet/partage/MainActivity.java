@@ -7,6 +7,9 @@ import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
+import android.graphics.Canvas;
+import android.graphics.drawable.ColorDrawable;
 import android.media.projection.MediaProjectionConfig;
 import android.media.projection.MediaProjectionManager;
 import android.net.Uri;
@@ -26,6 +29,8 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 import app.reflet.partage.core.LocalServer;
 import java.util.ArrayList;
 import java.util.List;
@@ -40,7 +45,7 @@ public final class MainActivity extends Activity {
     private Ui ui;
     private Prefs prefs;
     private int screen = HOME;
-    private boolean sharing, remember, wantDark;
+    private boolean sharing, remember, wantDark, front, asking;
     private LocalServer.Viewer asked, approving;
     private TextView clock;
 
@@ -51,6 +56,10 @@ public final class MainActivity extends Activity {
         ui = new Ui(this);
         prefs = new Prefs(this);
         sharing = ShareService.current != null;
+        // Android 16 n'appelle plus onBackPressed.
+        if (Build.VERSION.SDK_INT >= 36) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, new OnBackInvokedCallback() {
+            @Override public void onBackInvoked() { back(); }
+        });
     }
 
     @Override protected void onStart() {
@@ -91,6 +100,32 @@ public final class MainActivity extends Activity {
         }
         if (s != null) sharing = true;
         render();
+        offerResume();
+    }
+
+    /** Redemande l'accord d'Android, une fois par déverrouillage. */
+    private void offerResume() {
+        ShareService s = ShareService.current;
+        if (!front || asking || s == null || !s.suspended() || s.resumeOffered
+                || ((KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE)).isKeyguardLocked()) return;
+        askResume();
+    }
+
+    private void askResume() {
+        ShareService s = ShareService.current;
+        if (asking || s == null || !s.suspended()) return;
+        asking = askCapture(ASK_RESUME);
+        if (asking) s.resumeShown();
+    }
+
+    @Override public void onConfigurationChanged(Configuration c) {
+        super.onConfigurationChanged(c);
+        render();
+    }
+
+    @Override protected void onPause() {
+        front = false;
+        super.onPause();
     }
 
     private void go(int to) {
@@ -104,7 +139,9 @@ public final class MainActivity extends Activity {
         };
     }
 
-    @Override public void onBackPressed() {
+    @Override public void onBackPressed() { back(); }
+
+    private void back() {
         if (ShareService.current == null && prefs.welcomed() && screen != HOME) go(HOME);
         else moveTaskToBack(true);
     }
@@ -159,14 +196,11 @@ public final class MainActivity extends Activity {
     /** Autorisation donnée dans les réglages d'Android pendant le partage. */
     @Override protected void onResume() {
         super.onResume();
+        front = true;
         ShareService s = ShareService.current;
         if (wantDark && s != null && s.live() && Settings.canDrawOverlays(this)) s.setDark(true);
         wantDark = false;
-        if (s != null && s.suspended() && !s.resumeOffered
-                && !((KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE)).isKeyguardLocked()) {
-            s.resumeOffered = true;
-            askCapture(ASK_RESUME);
-        }
+        offerResume();
         if (s != null && s.live() && prefs.sound() && !s.soundPossible() && s.soundAllowed()) s.startSound();
     }
 
@@ -209,6 +243,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int code, int result, Intent data) {
         if (code == ASK_RESUME) {
+            asking = false;
             if (result == RESULT_OK && data != null && ShareService.current != null) ShareService.current.resume(result, data);
             return;
         }
@@ -267,14 +302,25 @@ public final class MainActivity extends Activity {
     private void show(LinearLayout page, int bg, boolean lightText, View tabs) {
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
-        scroll.addView(page, new FrameLayout.LayoutParams(Ui.FILL, Ui.WRAP));
-        LinearLayout root = ui.col();
-        root.setBackgroundColor(bg);
+        // Sur tablette, Android 16 ignore le portrait imposé : la page garde une largeur de téléphone.
+        int width = getResources().getDisplayMetrics().widthPixels, max = ui.dp(520);
+        scroll.addView(page, new FrameLayout.LayoutParams(width > max ? max : Ui.FILL, Ui.WRAP, Gravity.CENTER_HORIZONTAL));
+        final int nav = tabs != null || page.getTag() != null ? Ui.WHITE : bg;
+        final LinearLayout root = ui.col();
+        // Depuis Android 15, les barres sont transparentes : le fond colore aussi celle du bas.
+        root.setBackground(new ColorDrawable(bg) {
+            @Override public void draw(Canvas c) {
+                super.draw(c);
+                int save = c.save();
+                c.clipRect(0, root.getHeight() - root.getPaddingBottom(), root.getWidth(), root.getHeight());
+                c.drawColor(nav);
+                c.restoreToCount(save);
+            }
+        });
         root.setFitsSystemWindows(true);
         root.addView(scroll, new LinearLayout.LayoutParams(Ui.FILL, 0, 1));
         if (tabs != null) root.addView(tabs);
         getWindow().setStatusBarColor(bg);
-        int nav = tabs != null || page.getTag() != null ? Ui.WHITE : bg;
         getWindow().setNavigationBarColor(nav);
         int f = 0;
         if (!lightText) f |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
@@ -501,7 +547,7 @@ public final class MainActivity extends Activity {
                 + (n == 0 ? "L’adresse reste la même : " + s.ip() + ":" + s.port() + "." : n == 1 ? "L’ordinateur est resté connecté." : "Les ordinateurs sont restés connectés."), 17, 400, 0xFFB7BFCC), ui.at(Ui.FILL, Ui.WRAP, 12));
         ui.space(p);
         p.addView(ui.button("Reprendre le partage", Ui.WHITE, Ui.INK, 0, new Runnable() {
-            @Override public void run() { askCapture(ASK_RESUME); }
+            @Override public void run() { askResume(); }
         }), ui.at(Ui.FILL, Ui.WRAP, 20));
         p.addView(ui.button("Arrêter le partage", Ui.ORANGE, Ui.INK, 0, new Runnable() {
             @Override public void run() { stopSharing(); }

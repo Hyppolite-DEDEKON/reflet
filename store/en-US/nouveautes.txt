@@ -1,0 +1,1 @@
+First release of Reflet: share your phone’s screen and sound with a computer, straight from its web browser. The app is currently in French only.

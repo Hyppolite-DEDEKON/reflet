@@ -1,0 +1,41 @@
+Reflet affiche l’écran de votre téléphone Android sur un ordinateur, avec le son. Sur l’ordinateur, un navigateur récent suffit : aucun logiciel à installer, aucun câble, aucun compte.
+
+COMMENT ÇA MARCHE
+1. Connectez le téléphone et l’ordinateur au même Wi-Fi.
+2. Touchez « Partager mon écran » et tapez l’adresse affichée dans le navigateur de l’ordinateur.
+3. Vérifiez que le même nombre apparaît des deux côtés, puis autorisez.
+
+POUR QUOI FAIRE
+• Montrer une application ou des photos sur un plus grand écran
+• Faire une démonstration ou donner un cours
+• Suivre un jeu ou une vidéo sur l’ordinateur
+• Aider un proche assis à côté de vous
+
+SUR L’ORDINATEUR
+• Image en plein écran, que vous pouvez faire pivoter
+• Son des applications (Android 10 et plus)
+• Capture de l’image
+• Annotations pour montrer un détail
+• Jusqu’à trois ordinateurs en même temps
+
+SUR LE TÉLÉPHONE
+• Pause, écran masqué ou son coupé en un geste
+• Écran sombre : la luminosité baisse, l’ordinateur continue de voir l’image
+• Qualité automatique, fluide ou nette
+• Une notification permet d’arrêter le partage à tout moment
+
+VOUS GARDEZ LE CONTRÔLE
+• Personne ne voit votre écran sans votre accord.
+• L’image va directement du téléphone à l’ordinateur, sans passer par un serveur sur internet.
+• Pas de Wi-Fi ? Le point d’accès du téléphone convient aussi.
+
+POURQUOI CES AUTORISATIONS
+• Micro : Android l’exige pour transmettre le son des applications. Reflet n’écoute jamais le micro. Vous pouvez refuser et partager sans le son.
+• Notifications : pour voir les demandes des ordinateurs et arrêter le partage.
+• Superposition : facultative, pour l’écran sombre et la reprise après un verrouillage.
+
+À SAVOIR
+• Reflet montre l’écran, mais ne permet pas de contrôler le téléphone depuis l’ordinateur.
+• Certaines applications bloquent la capture de leur image ou de leur son.
+• Sur Android 15 et plus, verrouiller le téléphone interrompt l’image. Au déverrouillage, Android redemande votre accord.
+• La vidéo n’est pas chiffrée sur le réseau local : utilisez un Wi-Fi de confiance.
