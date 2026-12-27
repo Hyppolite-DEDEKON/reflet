@@ -321,7 +321,7 @@ public final class LocalServer {
         // Un site externe ne doit pas pouvoir se faire passer pour cette page (DNS rebinding).
         String self = s.getLocalAddress().getHostAddress() + ":" + s.getLocalPort();
         if (!self.equals(h.get("host"))) {
-            respond(out, "403 Forbidden", "text/plain; charset=utf-8", "Adresse refusée".getBytes(UTF8));
+            respond(out, "403 Forbidden", "text/plain; charset=utf-8", "Forbidden".getBytes(UTF8));
             return;
         }
         if (!"GET".equals(first[0])) {
@@ -340,7 +340,7 @@ public final class LocalServer {
             return;
         }
         byte[] body = files.read(path.equals("/") ? "/viewer.html" : path);
-        if (body == null) respond(out, "404 Not Found", "text/plain; charset=utf-8", "Introuvable".getBytes(UTF8));
+        if (body == null) respond(out, "404 Not Found", "text/plain; charset=utf-8", "Not found".getBytes(UTF8));
         else respond(out, "200 OK", mime(path), body);
     }
 
@@ -473,7 +473,7 @@ public final class LocalServer {
 
     public final class Viewer {
         public final String ip;
-        /** Par exemple « Chrome sur Windows ». */
+        /** Par exemple « Chrome (Windows) ». */
         public final String name;
         public final long since = System.currentTimeMillis();
         /** Identifiant aléatoire gardé par le navigateur, vide s'il n'en a pas. */
@@ -597,13 +597,13 @@ public final class LocalServer {
     // ---------------------------------------------------------------- outils
 
     public static String describe(String ua) {
-        if (ua == null) return "Navigateur inconnu";
+        if (ua == null) return "Web";
         String b = ua.contains("Edg/") ? "Edge" : ua.contains("OPR/") ? "Opera" : ua.contains("Firefox/") ? "Firefox"
-                : ua.contains("Chrome/") ? "Chrome" : ua.contains("Safari/") ? "Safari" : "Navigateur";
+                : ua.contains("Chrome/") ? "Chrome" : ua.contains("Safari/") ? "Safari" : "Web";
         String o = ua.contains("Android") ? "Android" : ua.contains("iPhone") || ua.contains("iPad") ? "iOS"
                 : ua.contains("Windows") ? "Windows" : ua.contains("CrOS") ? "Chromebook"
                 : ua.contains("Mac OS X") ? "macOS" : ua.contains("Linux") ? "Linux" : "";
-        return o.length() == 0 ? b : b + " sur " + o;
+        return o.length() == 0 ? b : b + " (" + o + ")";
     }
 
     private String randomHex(int bytes) {

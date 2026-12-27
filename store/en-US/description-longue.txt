@@ -28,6 +28,7 @@ YOU STAY IN CONTROL
 • Nobody sees your screen without your approval.
 • The picture goes straight from your phone to the computer, without passing through an internet server.
 • No Wi-Fi? Your phone’s hotspot works too.
+• In English, French, Spanish and Portuguese, with light and dark themes.
 
 WHY THESE PERMISSIONS
 • Microphone: Android requires it to send app sound. Reflet never listens to the microphone. You can decline and share without sound.
@@ -35,7 +36,6 @@ WHY THESE PERMISSIONS
 • Display over other apps: optional, for the dark screen and for resuming after a lock.
 
 GOOD TO KNOW
-• The app is currently in French only.
 • Reflet shows your screen. It does not let the computer control the phone.
 • Some apps block screen or sound capture.
 • On Android 15 and later, locking the phone interrupts the picture. When you unlock it, Android asks for your approval again.

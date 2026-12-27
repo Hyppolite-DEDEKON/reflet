@@ -1,6 +1,7 @@
 <resources>
-    <string name="app_name">Reflet</string>
+    <string name="app_name" translatable="false">Reflet</string>
     <color name="cobalt">#FF1B3FD6</color>
+    <color name="night">#FF10141C</color>
     <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:colorAccent">@color/cobalt</item>
         <item name="android:colorPrimary">@color/cobalt</item>

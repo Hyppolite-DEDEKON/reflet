@@ -28,6 +28,7 @@ VOUS GARDEZ LE CONTRÔLE
 • Personne ne voit votre écran sans votre accord.
 • L’image va directement du téléphone à l’ordinateur, sans passer par un serveur sur internet.
 • Pas de Wi-Fi ? Le point d’accès du téléphone convient aussi.
+• En français, anglais, espagnol et portugais, avec un thème clair et un thème sombre.
 
 POURQUOI CES AUTORISATIONS
 • Micro : Android l’exige pour transmettre le son des applications. Reflet n’écoute jamais le micro. Vous pouvez refuser et partager sans le son.

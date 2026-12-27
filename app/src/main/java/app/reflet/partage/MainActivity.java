@@ -39,12 +39,15 @@ import java.util.Locale;
 /** Tous les écrans de l'app. L'écran affiché dépend de l'état de {@link ShareService}. */
 public final class MainActivity extends Activity {
     private static final int ASK_PERMISSIONS = 1, ASK_CAPTURE = 2, ASK_SOUND = 3, ASK_RESUME = 4;
-    private static final int HOME = 0, COMPUTERS = 1, SETTINGS = 2, NO_WIFI = 3, ENDED = 4;
+    private static final int HOME = 0, COMPUTERS = 1, SETTINGS = 2, NO_WIFI = 3, ENDED = 4, GUIDE = 5;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private Ui ui;
+    private Scene scene;
+    /** Écran affiché, pour n'animer que les vrais changements. */
+    private String shown;
     private Prefs prefs;
-    private int screen = HOME;
+    private int screen = HOME, step, afterGuide = HOME;
     private boolean sharing, remember, wantDark, front, asking;
     private LocalServer.Viewer asked, approving;
     private TextView clock;
@@ -54,6 +57,7 @@ public final class MainActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         ui = new Ui(this);
+        scene = new Scene(ui);
         prefs = new Prefs(this);
         sharing = ShareService.current != null;
         // Android 16 n'appelle plus onBackPressed.
@@ -120,6 +124,9 @@ public final class MainActivity extends Activity {
 
     @Override public void onConfigurationChanged(Configuration c) {
         super.onConfigurationChanged(c);
+        // Le thème clair ou sombre a pu changer.
+        ui = new Ui(this);
+        scene = new Scene(ui);
         render();
     }
 
@@ -142,7 +149,12 @@ public final class MainActivity extends Activity {
     @Override public void onBackPressed() { back(); }
 
     private void back() {
-        if (ShareService.current == null && prefs.welcomed() && screen != HOME) go(HOME);
+        if (ShareService.current == null && prefs.welcomed() && screen == GUIDE) {
+            if (step > 0) {
+                step--;
+                render();
+            } else go(afterGuide);
+        } else if (ShareService.current == null && prefs.welcomed() && screen != HOME) go(HOME);
         else moveTaskToBack(true);
     }
 
@@ -173,7 +185,7 @@ public final class MainActivity extends Activity {
             if (s != null) s.startSound();
         } else if (!shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO)) {
             // Refus définitif : Android n'affiche plus la demande, seul l'écran de réglages permet d'accepter.
-            Toast.makeText(this, "Ouvrez Autorisations, puis autorisez le micro.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, R.string.toast_mic, Toast.LENGTH_LONG).show();
             startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null)));
         }
     }
@@ -184,12 +196,16 @@ public final class MainActivity extends Activity {
             return;
         }
         wantDark = true;
-        Toast.makeText(this, "Autorisez Reflet, puis revenez ici.", Toast.LENGTH_LONG).show();
+        askOverlay();
+    }
+
+    private void askOverlay() {
+        Toast.makeText(this, R.string.toast_overlay, Toast.LENGTH_LONG).show();
         try {
             startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.fromParts("package", getPackageName(), null)));
         } catch (ActivityNotFoundException e) {
             wantDark = false;
-            Toast.makeText(this, "Ce téléphone ne permet pas l’écran sombre.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, R.string.toast_no_overlay, Toast.LENGTH_LONG).show();
         }
     }
 
@@ -223,7 +239,7 @@ public final class MainActivity extends Activity {
         approving = v;
         if (!askCapture(ASK_CAPTURE)) {
             approving = null;
-            s.end("Ce téléphone ne permet pas la capture d’écran.");
+            s.end(getString(R.string.err_no_capture));
         }
     }
 
@@ -254,9 +270,9 @@ public final class MainActivity extends Activity {
         if (s == null || v == null) return;
         if (result != RESULT_OK || data == null) {
             s.refuse(v);
-            Toast.makeText(this, "Capture refusée : l’ordinateur ne voit rien.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, R.string.toast_refused, Toast.LENGTH_LONG).show();
         } else if (s.request() != v) {
-            Toast.makeText(this, "L’ordinateur n’attend plus. Rouvrez l’adresse.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, R.string.toast_gone, Toast.LENGTH_LONG).show();
         } else {
             s.startCapture(v, result, data);
         }
@@ -269,7 +285,7 @@ public final class MainActivity extends Activity {
 
     private void sendAddress(String url) {
         Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, url);
-        startActivity(Intent.createChooser(i, "Envoyer l’adresse"));
+        startActivity(Intent.createChooser(i, getString(R.string.address_send)));
     }
 
     private void openHotspot() {
@@ -291,6 +307,7 @@ public final class MainActivity extends Activity {
         else if (s != null && s.suspended()) suspended(s);
         else if (s != null) address(s);
         else if (!prefs.welcomed()) welcome();
+        else if (screen == GUIDE) guide();
         else if (screen == COMPUTERS) computers();
         else if (screen == SETTINGS) settings();
         else if (screen == NO_WIFI) noWifi();
@@ -298,194 +315,254 @@ public final class MainActivity extends Activity {
         else home();
     }
 
-    /** Page qui remplit l'écran et défile si le téléphone est petit ou le texte agrandi. */
-    private void show(LinearLayout page, int bg, boolean lightText, View tabs) {
+    /** Le motif, gardé d'un écran à l'autre pour que son état change en douceur. */
+    private Scene scene(float share, int max, int top, int image, int badge) {
+        // Petit écran ou texte agrandi : le dessin laisse la place aux boutons.
+        android.content.res.Configuration c = getResources().getConfiguration();
+        int height = Math.max(top + 90, Math.min(max, Math.round(c.screenHeightDp * share / Math.max(1, c.fontScale))));
+        if (scene.getParent() != null) ((ViewGroup) scene.getParent()).removeView(scene);
+        return scene.set(height, top, image, badge);
+    }
+
+    /** En-tête posé sur la scène. */
+    private View over(Scene s, View header) {
+        FrameLayout f = new FrameLayout(this);
+        f.addView(s, new FrameLayout.LayoutParams(Ui.FILL, Ui.WRAP));
+        FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(Ui.FILL, Ui.WRAP);
+        p.setMargins(ui.dp(24), ui.dp(8), ui.dp(20), 0);
+        f.addView(header, p);
+        return f;
+    }
+
+    /** Une scène pleine largeur (ou rien), puis le contenu, qui défile si le téléphone est petit ou le texte agrandi. */
+    private void show(String key, View hero, LinearLayout body, final int bg) {
+        LinearLayout page = ui.col();
+        if (hero != null) page.addView(hero, new LinearLayout.LayoutParams(Ui.FILL, Ui.WRAP));
+        // Sur tablette, Android 16 ignore le portrait imposé : le contenu garde une largeur de téléphone.
+        int width = getResources().getDisplayMetrics().widthPixels, max = ui.dp(520);
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(width > max ? max : Ui.FILL, Ui.WRAP, 1);
+        bp.gravity = Gravity.CENTER_HORIZONTAL;
+        page.addView(body, bp);
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
-        // Sur tablette, Android 16 ignore le portrait imposé : la page garde une largeur de téléphone.
-        int width = getResources().getDisplayMetrics().widthPixels, max = ui.dp(520);
-        scroll.addView(page, new FrameLayout.LayoutParams(width > max ? max : Ui.FILL, Ui.WRAP, Gravity.CENTER_HORIZONTAL));
-        final int nav = tabs != null || page.getTag() != null ? Ui.WHITE : bg;
-        final LinearLayout root = ui.col();
-        // Depuis Android 15, les barres sont transparentes : le fond colore aussi celle du bas.
+        scroll.addView(page, new FrameLayout.LayoutParams(Ui.FILL, Ui.WRAP));
+        final int top = hero != null ? ui.stage : bg;
+        final FrameLayout root = new FrameLayout(this);
+        // Depuis Android 15, les barres sont transparentes : le fond colore aussi celle du haut.
         root.setBackground(new ColorDrawable(bg) {
             @Override public void draw(Canvas c) {
                 super.draw(c);
                 int save = c.save();
-                c.clipRect(0, root.getHeight() - root.getPaddingBottom(), root.getWidth(), root.getHeight());
-                c.drawColor(nav);
+                c.clipRect(0, 0, root.getWidth(), root.getPaddingTop());
+                c.drawColor(top);
                 c.restoreToCount(save);
             }
         });
         root.setFitsSystemWindows(true);
-        root.addView(scroll, new LinearLayout.LayoutParams(Ui.FILL, 0, 1));
-        if (tabs != null) root.addView(tabs);
-        getWindow().setStatusBarColor(bg);
-        getWindow().setNavigationBarColor(nav);
+        root.addView(scroll);
+        getWindow().setStatusBarColor(top);
+        getWindow().setNavigationBarColor(bg);
         int f = 0;
-        if (!lightText) f |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-        if (nav == Ui.WHITE) f |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        if (top == Ui.WHITE) f |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+        if (bg == Ui.WHITE) f |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
         getWindow().getDecorView().setSystemUiVisibility(f);
         setContentView(root);
+        if (!key.equals(shown) && shown != null) {
+            body.setAlpha(0);
+            body.setTranslationY(ui.dp(14));
+            body.animate().alpha(1).translationY(0).setDuration(260);
+        }
+        shown = key;
     }
 
-    private LinearLayout page() {
+    private LinearLayout body(int top) {
         LinearLayout l = ui.col();
-        l.setPadding(ui.dp(24), ui.dp(16), ui.dp(24), ui.dp(24));
+        l.setPadding(ui.dp(24), ui.dp(top), ui.dp(24), ui.dp(24));
         return l;
     }
 
-    private View back(String title, int color, Runnable r) {
-        LinearLayout h = ui.row();
-        ImageView i = ui.icon(R.drawable.ic_back, color, 48);
-        i.setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12));
-        i.setContentDescription("Retour");
-        ui.tap(i, r);
-        h.addView(i);
-        h.addView(ui.text(title, 17, 600, color));
-        LinearLayout.LayoutParams p = ui.at(Ui.FILL, Ui.WRAP, 0);
-        p.leftMargin = -ui.dp(12);
-        h.setLayoutParams(p);
-        return h;
+    private void title(LinearLayout p, String s, float size, int color) { p.addView(ui.title(s, size, color), ui.at(Ui.FILL, Ui.WRAP, 0)); }
+    private void text(LinearLayout p, String s, float size, int color, int top) { p.addView(ui.text(s, size, 400, color), ui.at(Ui.FILL, Ui.WRAP, top)); }
+    private void add(LinearLayout p, View v, int top) {
+        // Un filet a déjà sa hauteur : la garder.
+        int height = v.getLayoutParams() != null ? v.getLayoutParams().height : Ui.WRAP;
+        p.addView(v, ui.at(Ui.FILL, height, top));
     }
 
-    private View tabs() {
-        LinearLayout bar = ui.row();
-        bar.setBackgroundColor(Ui.WHITE);
-        int[] icons = {R.drawable.ic_cast, R.drawable.ic_pc, R.drawable.ic_cog};
-        String[] names = {"Partager", "Ordinateurs", "Réglages"};
-        for (int i = 0; i < 3; i++) {
-            boolean on = screen == i;
-            int color = on ? Ui.COBALT : Ui.MUTED;
-            LinearLayout t = ui.col();
-            t.setGravity(Gravity.CENTER);
-            t.setMinimumHeight(ui.dp(68));
-            t.addView(ui.icon(icons[i], color, 24));
-            t.addView(ui.text(names[i], 13, 600, color), ui.at(Ui.WRAP, Ui.WRAP, 4));
-            t.setSelected(on);
-            t.setContentDescription(names[i]);
-            ui.tap(t, to(i));
-            bar.addView(t, new LinearLayout.LayoutParams(0, Ui.WRAP, 1));
-        }
-        LinearLayout all = ui.col();
-        all.addView(ui.line(Ui.LINE));
-        all.addView(bar);
-        return all;
+    private View square(int icon, String label, int bg, int fg, Runnable r) {
+        ImageView i = ui.icon(icon, fg, 48);
+        i.setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12));
+        i.setContentDescription(label);
+        ui.press(i, ui.shape(bg, 16), 16, 0x33888888);
+        ui.tap(i, r);
+        return i;
+    }
+
+    /** Titre d'une page ouverte depuis l'accueil. */
+    private void header(LinearLayout p, String s, Runnable r) {
+        LinearLayout h = ui.row();
+        h.addView(square(R.drawable.ic_back, getString(R.string.back), ui.soft, ui.ink, r));
+        h.addView(ui.title(s, 28, ui.ink), ui.weight(16));
+        add(p, h, 0);
     }
 
     // 1. Bienvenue
     private void welcome() {
-        LinearLayout p = ui.col();
-        p.setTag("bas blanc");
-        TextView logo = ui.text("Reflet", 20, 700, Ui.WHITE);
-        logo.setPadding(ui.dp(28), ui.dp(20), 0, 0);
-        p.addView(logo);
-        p.addView(new Art(this, Art.WELCOME), ui.at(Ui.FILL, Ui.WRAP, 0));
-        LinearLayout b = ui.col();
-        b.setBackgroundColor(Ui.WHITE);
-        b.setPadding(ui.dp(28), ui.dp(28), ui.dp(28), ui.dp(24));
-        b.addView(ui.title("Affichez votre téléphone sur un ordinateur", 32, Ui.INK));
-        b.addView(ui.text("Un navigateur suffit. Rien à installer, pas de compte, et votre forfait internet n’est pas utilisé.", 17, 400, Ui.TEXT), ui.at(Ui.FILL, Ui.WRAP, 12));
-        ui.space(b);
-        b.addView(ui.primary("Commencer", new Runnable() {
-            @Override public void run() { prefs.setWelcomed(); go(HOME); }
-        }), ui.at(Ui.FILL, Ui.WRAP, 0));
-        TextView n = ui.text("Personne ne voit votre écran sans votre accord.", 14, 400, Ui.MUTED);
+        LinearLayout p = body(26);
+        title(p, getString(R.string.welcome_title), 32, ui.ink);
+        text(p, getString(R.string.welcome_text), 17, ui.text, 12);
+        ui.space(p);
+        add(p, ui.primary(getString(R.string.start), new Runnable() {
+            @Override public void run() { prefs.setWelcomed(); openGuide(HOME); }
+        }), 0);
+        TextView n = ui.text(getString(R.string.welcome_note), 14, 400, ui.text);
         n.setGravity(Gravity.CENTER);
-        b.addView(n, ui.at(Ui.FILL, Ui.WRAP, 12));
-        p.addView(b, new LinearLayout.LayoutParams(Ui.FILL, Ui.WRAP, 1));
-        show(p, Ui.COBALT, true, null);
+        add(p, n, 14);
+        show("welcome", over(scene(.5f, 452, 108, Scene.SHARP, Scene.NONE), logo()), p, ui.bg);
+    }
+
+    private View logo() {
+        TextView t = ui.text("Reflet", 22, 700, Ui.WHITE);
+        t.setGravity(Gravity.CENTER_VERTICAL);
+        t.setMinHeight(ui.dp(48));
+        return t;
+    }
+
+    private void openGuide(int after) {
+        step = 0;
+        afterGuide = after;
+        go(GUIDE);
+    }
+
+    // Guide du premier démarrage, à revoir depuis les réglages
+    private void guide() {
+        int[] titles = {R.string.guide1_title, R.string.guide2_title, R.string.guide3_title};
+        int[] texts = {R.string.guide1_text, R.string.guide2_text, R.string.guide3_text};
+        final boolean last = step == 2;
+        LinearLayout h = ui.row();
+        h.setMinimumHeight(ui.dp(48));
+        h.addView(ui.text(getString(R.string.step, step + 1), 16, 600, Ui.WHITE), ui.weight(0));
+        if (!last) {
+            TextView skip = ui.text(getString(R.string.skip), 16, 700, Ui.WHITE);
+            skip.setGravity(Gravity.CENTER);
+            skip.setMinHeight(ui.dp(48));
+            skip.setPadding(ui.dp(18), 0, ui.dp(18), 0);
+            ui.press(skip, ui.shape(ui.floor, 16), 16, 0x33FFFFFF);
+            ui.tap(skip, to(afterGuide));
+            h.addView(skip);
+        }
+        LinearLayout p = body(26);
+        title(p, getString(titles[step]), 32, ui.ink);
+        text(p, getString(texts[step]), 17, ui.text, 12);
+        ui.space(p);
+        add(p, ui.primary(getString(!last ? R.string.next : afterGuide == HOME ? R.string.start : R.string.done), new Runnable() {
+            @Override public void run() {
+                if (last) go(afterGuide);
+                else {
+                    step++;
+                    render();
+                }
+            }
+        }), 0);
+        int image = step == 2 ? Scene.SHARP : Scene.BLURRED, badge = step == 0 ? Scene.WIFI : step == 1 ? Scene.NUMBER : Scene.PAUSE;
+        show("guide" + step, over(scene(.5f, 452, 108, image, badge), h), p, ui.bg);
     }
 
     // 2. Accueil
     private void home() {
-        LinearLayout p = page();
         LinearLayout h = ui.row();
-        h.setMinimumHeight(ui.dp(48));
-        h.addView(ui.text("Reflet", 20, 700, Ui.INK), ui.weight(0));
-        boolean net = LocalNet.address() != null;
-        LinearLayout w = ui.row();
-        w.setMinimumHeight(ui.dp(48));
-        w.addView(ui.icon(R.drawable.ic_wifi, net ? Ui.COBALT : Ui.MUTED, 20));
-        TextView wt = ui.text(net ? "Réseau prêt" : "Pas de Wi-Fi", 15, 600, Ui.INK);
-        wt.setPadding(ui.dp(8), 0, 0, 0);
-        w.addView(wt);
-        ui.tap(w, to(NO_WIFI));
-        h.addView(w);
-        p.addView(h);
-
-        LinearLayout card = ui.col();
-        ui.press(card, ui.shape(Ui.COBALT, 28), 28, 0x33FFFFFF);
-        card.setClipToOutline(true);
-        card.addView(new Art(this, Art.SHARE), ui.at(Ui.FILL, Ui.WRAP, 0));
-        LinearLayout ct = ui.col();
-        ct.setPadding(ui.dp(24), ui.dp(24), ui.dp(24), ui.dp(24));
-        ct.addView(ui.text("Partager mon écran", 28, 700, Ui.WHITE));
-        ct.addView(ui.text("Obtenir l’adresse à ouvrir", 16, 400, Ui.WHITE), ui.at(Ui.WRAP, Ui.WRAP, 6));
-        card.addView(ct);
-        card.setContentDescription("Partager mon écran. Obtenir l’adresse à ouvrir");
-        ui.tap(card, new Runnable() {
+        h.addView(logo(), ui.weight(0));
+        h.addView(square(R.drawable.ic_cog, getString(R.string.settings), ui.floor, Ui.WHITE, to(SETTINGS)));
+        LinearLayout p = body(26);
+        title(p, getString(R.string.home_title), 32, ui.ink);
+        add(p, ui.primary(getString(R.string.share_screen), new Runnable() {
             @Override public void run() { share(); }
+        }), 20);
+        LinearLayout chips = ui.row();
+        if (Build.VERSION.SDK_INT >= 29) chips.addView(chip(R.drawable.ic_sound, getString(prefs.sound() ? R.string.sound_on : R.string.sound_off), prefs.sound(), new Runnable() {
+            @Override public void run() { prefs.setSound(!prefs.sound()); render(); }
+        }), ui.weight(0));
+        int[] q = {R.string.quality_auto, R.string.quality_smooth, R.string.quality_sharp};
+        chips.addView(chip(R.drawable.ic_bolt, getString(q[prefs.quality()]), true, new Runnable() {
+            @Override public void run() { prefs.setQuality((prefs.quality() + 1) % 3); render(); }
+        }), ui.weight(Build.VERSION.SDK_INT >= 29 ? 10 : 0));
+        add(p, chips, 12);
+        add(p, ui.line(ui.line), 18);
+        List<Prefs.Computer> l = prefs.computers();
+        if (LocalNet.address() == null) row(p, R.drawable.ic_wifi, getString(R.string.no_wifi), getString(R.string.no_wifi_detail), to(NO_WIFI));
+        else if (!l.isEmpty()) row(p, R.drawable.ic_pc, l.get(0).name, getString(R.string.last_share, when(l.get(0).last)), to(COMPUTERS));
+        else row(p, R.drawable.ic_pc, getString(R.string.how_it_works), getString(R.string.three_steps), new Runnable() {
+            @Override public void run() { openGuide(HOME); }
         });
-        p.addView(card, ui.at(Ui.FILL, Ui.WRAP, 12));
+        show("home", over(scene(.5f, 452, 108, Scene.BLURRED, Scene.NONE), h), p, ui.bg);
+    }
 
-        p.addView(ui.title("Pour ce partage", 18, Ui.INK), ui.at(Ui.WRAP, Ui.WRAP, 28));
-        if (Build.VERSION.SDK_INT >= 29) {
-            p.addView(ui.item(R.drawable.ic_sound, "Son du téléphone", "Musique, vidéos et jeux", soundSwitch()));
-            p.addView(ui.line(Ui.LINE));
-        }
-        String[] q = {"Qualité automatique", "Image fluide", "Image nette"};
-        String[] d = {"S’adapte à la force du Wi-Fi", "Pour les jeux et les vidéos", "Pour lire du texte"};
-        View it = ui.item(R.drawable.ic_bolt, q[prefs.quality()], d[prefs.quality()], ui.icon(R.drawable.ic_chev, Ui.MUTED, 20));
-        ui.tap(it, to(SETTINGS));
-        p.addView(it);
-        show(p, Ui.WHITE, false, tabs());
+    private String when(long time) {
+        long now = System.currentTimeMillis();
+        if (now - time < DateUtils.MINUTE_IN_MILLIS) return getString(R.string.just_now);
+        String s = DateUtils.getRelativeTimeSpanString(time, now, DateUtils.MINUTE_IN_MILLIS).toString();
+        return s.substring(0, 1).toLowerCase(java.util.Locale.getDefault()) + s.substring(1);
+    }
+
+    private View chip(int icon, String label, boolean on, Runnable r) {
+        LinearLayout c = ui.row();
+        c.setGravity(Gravity.CENTER);
+        c.setMinimumHeight(ui.dp(54));
+        c.setPadding(ui.dp(8), 0, ui.dp(8), 0);
+        ui.press(c, ui.shape(ui.soft, 16), 16, 0x33888888);
+        c.addView(ui.icon(icon, on ? ui.accent : ui.text, 20));
+        TextView t = ui.text(label, 15, 600, ui.ink);
+        t.setPadding(ui.dp(8), 0, 0, 0);
+        c.addView(t);
+        c.setContentDescription(label);
+        ui.tap(c, r);
+        return c;
+    }
+
+    private void row(LinearLayout p, int icon, String a, String b, Runnable r) {
+        LinearLayout l = ui.item(icon, a, b, ui.icon(R.drawable.ic_chev, ui.text, 20));
+        ui.tap(l, r);
+        p.addView(l);
     }
 
     private View soundSwitch() {
-        return ui.toggle("Son du téléphone", prefs.sound(), new Ui.Toggle() {
+        return ui.toggle(getString(R.string.phone_sound), prefs.sound(), new Ui.Toggle() {
             @Override public void set(boolean on) { prefs.setSound(on); }
         });
     }
 
     // 3. Adresse
     private void address(final ShareService s) {
-        LinearLayout p = page();
         Runnable cancel = new Runnable() {
             @Override public void run() { stopSharing(); }
         };
-        p.addView(back("Partager", Ui.WHITE, cancel));
         boolean ok = s.ip() != null;
-        p.addView(ui.title(ok ? "Tapez cette adresse sur l’ordinateur" : "Le Wi-Fi s’est coupé", 30, Ui.WHITE), ui.at(Ui.FILL, Ui.WRAP, 24));
-        p.addView(ui.text(ok ? "Dans Chrome, Edge, Firefox ou Safari." : "L’adresse s’affichera dès que le réseau reviendra.", 17, 400, Ui.PALE), ui.at(Ui.FILL, Ui.WRAP, 10));
+        LinearLayout p = body(26);
+        title(p, getString(ok ? R.string.address_title : R.string.address_lost), 28, ui.ink);
         if (ok) {
-            LinearLayout card = ui.col();
-            card.setBackground(ui.shape(Ui.WHITE, 24));
-            card.setPadding(ui.dp(22), ui.dp(24), ui.dp(22), ui.dp(24));
-            TextView a = ui.text(s.ip(), 46, 700, Ui.INK);
+            TextView a = ui.text(s.ip(), 50, 700, ui.accent);
             a.setMaxLines(1);
             // Certaines adresses sont plus longues : le texte se réduit au lieu d'être coupé.
-            a.setAutoSizeTextTypeUniformWithConfiguration(24, 46, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
-            card.addView(a, ui.at(Ui.FILL, ui.dp(58), 0));
-            card.addView(ui.text(":" + s.port(), 42, 700, Ui.COBALT));
-            p.addView(card, ui.at(Ui.FILL, Ui.WRAP, 28));
+            a.setAutoSizeTextTypeUniformWithConfiguration(24, 50, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+            p.addView(a, ui.at(Ui.FILL, ui.dp(62), 18));
+            p.addView(ui.text(":" + s.port(), 44, 700, ui.ink));
             final String url = "http://" + s.ip() + ":" + s.port();
-            p.addView(ui.button("Envoyer l’adresse", Ui.COBALT, Ui.WHITE, 0xFF8FA3F2, new Runnable() {
+            add(p, ui.secondary(getString(R.string.address_send), new Runnable() {
                 @Override public void run() { sendAddress(url); }
-            }), ui.at(Ui.FILL, Ui.WRAP, 14));
-        }
+            }), 20);
+        } else text(p, getString(R.string.address_lost_text), 17, ui.text, 12);
         ui.space(p);
         LinearLayout w = ui.row();
         View dot = new View(this);
-        dot.setBackground(ui.shape(0xFFFF8A6B, 7));
+        dot.setBackground(ui.shape(Ui.ORANGE, 7));
         w.addView(dot, new LinearLayout.LayoutParams(ui.dp(14), ui.dp(14)));
         LinearLayout t = ui.col();
-        t.addView(ui.text("En attente d’un ordinateur", 17, 600, Ui.WHITE));
-        t.addView(ui.text("Il doit être sur le même Wi-Fi que ce téléphone", 15, 400, Ui.PALE), ui.at(Ui.FILL, Ui.WRAP, 3));
+        t.addView(ui.text(getString(R.string.waiting), 17, 600, ui.ink));
+        t.addView(ui.text(getString(R.string.waiting_text), 15, 400, ui.text), ui.at(Ui.FILL, Ui.WRAP, 3));
         w.addView(t, ui.weight(16));
         p.addView(w);
-        p.addView(ui.button("Annuler", Ui.WHITE, Ui.COBALT, 0, cancel), ui.at(Ui.FILL, Ui.WRAP, 20));
-        show(p, Ui.COBALT, true, null);
+        add(p, ui.secondary(getString(R.string.cancel), cancel), 18);
+        show("address", scene(.34f, 300, 62, ok ? Scene.BLURRED : Scene.EMPTY, ok ? Scene.NONE : Scene.WIFI), p, ui.bg);
     }
 
     // 4. Confirmation
@@ -494,191 +571,187 @@ public final class MainActivity extends Activity {
             asked = v;
             remember = false;
         }
-        LinearLayout p = page();
-        p.addView(ui.title("Autoriser cet ordinateur ?", 32, Ui.INK), ui.at(Ui.FILL, Ui.WRAP, 24));
-        p.addView(ui.text("Le même nombre doit s’afficher sur l’ordinateur.", 17, 400, Ui.TEXT), ui.at(Ui.FILL, Ui.WRAP, 10));
-        TextView n = ui.text(String.valueOf(v.number), 140, 700, Ui.WHITE);
-        n.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 140);
-        n.setGravity(Gravity.CENTER);
-        n.setBackground(ui.shape(Ui.COBALT, 28));
-        p.addView(n, ui.at(Ui.FILL, ui.dp(208), 24));
+        LinearLayout p = body(24);
+        title(p, getString(R.string.request_title), 28, ui.ink);
+        TextView n = ui.text(String.valueOf(v.number), 116, 700, ui.accent);
+        n.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 116);
+        add(p, n, 10);
+        add(p, ui.line(ui.line), 10);
         boolean known = prefs.knows(v.browserId);
-        p.addView(ui.item(R.drawable.ic_pc, v.name, v.ip + (known ? ", déjà enregistré" : ""), null), ui.at(Ui.FILL, Ui.WRAP, 12));
+        p.addView(ui.item(R.drawable.ic_pc, v.name, known ? getString(R.string.known, v.ip) : v.ip, null));
         if (!known && v.browserId.length() > 0) {
-            p.addView(ui.line(Ui.LINE));
             CheckBox c = new CheckBox(this);
-            c.setText("Se souvenir de cet ordinateur");
+            c.setText(R.string.remember);
             c.setTextSize(16);
-            c.setTextColor(Ui.INK);
-            c.setTypeface(ui.text("", 16, 600, 0).getTypeface());
-            c.setButtonTintList(android.content.res.ColorStateList.valueOf(Ui.COBALT));
-            c.setMinHeight(ui.dp(56));
+            c.setTextColor(ui.ink);
+            c.setTypeface(ui.semi);
+            c.setButtonTintList(android.content.res.ColorStateList.valueOf(ui.accent));
+            c.setMinHeight(ui.dp(48));
             c.setPadding(ui.dp(8), 0, 0, 0);
             c.setChecked(remember);
             c.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
                 @Override public void onCheckedChanged(android.widget.CompoundButton b, boolean on) { remember = on; }
             });
             p.addView(c);
-            p.addView(ui.text("Votre accord restera demandé à chaque fois.", 14, 400, Ui.MUTED));
+            text(p, getString(R.string.remember_text), 14, ui.text, 0);
         }
         ui.space(p);
-        if (!s.live()) {
-            TextView t = ui.text("Android vous demandera ensuite de confirmer la capture d’écran.", 14, 400, Ui.MUTED);
-            t.setGravity(Gravity.CENTER);
-            p.addView(t, ui.at(Ui.FILL, Ui.WRAP, 0));
-        }
+        if (!s.live()) text(p, getString(R.string.android_next), 14, ui.text, 0);
         LinearLayout b = ui.row();
-        b.addView(ui.secondary("Refuser", new Runnable() {
+        b.addView(ui.secondary(getString(R.string.refuse), new Runnable() {
             @Override public void run() { s.refuse(v); }
         }), ui.weight(0));
-        b.addView(ui.primary("Autoriser", new Runnable() {
+        LinearLayout.LayoutParams wide = ui.weight(12);
+        wide.weight = 1.5f;
+        b.addView(ui.primary(getString(R.string.allow), new Runnable() {
             @Override public void run() { accept(v); }
-        }), ui.weight(12));
-        p.addView(b, ui.at(Ui.FILL, Ui.WRAP, 14));
-        show(p, Ui.WHITE, false, null);
+        }), wide);
+        add(p, b, 14);
+        show("request", scene(.32f, 340, 62, Scene.BLURRED, Scene.NONE), p, ui.bg);
     }
 
     // Téléphone verrouillé pendant le partage
     private void suspended(ShareService s) {
-        LinearLayout p = page();
+        LinearLayout p = body(26);
         int n = s.viewers().size();
-        p.addView(ui.title("Partage en attente", 36, Ui.WHITE), ui.at(Ui.FILL, Ui.WRAP, 72));
-        p.addView(ui.text("Android coupe la capture quand le téléphone se verrouille. "
-                + (n == 0 ? "L’adresse reste la même : " + s.ip() + ":" + s.port() + "." : n == 1 ? "L’ordinateur est resté connecté." : "Les ordinateurs sont restés connectés."), 17, 400, 0xFFB7BFCC), ui.at(Ui.FILL, Ui.WRAP, 12));
+        title(p, getString(R.string.on_hold), 30, Ui.WHITE);
+        text(p, getString(R.string.on_hold_text) + " " + (n == 0 ? getString(R.string.on_hold_address, s.ip() + ":" + s.port()) : getString(R.string.on_hold_connected)), 17, ui.liveText, 12);
+        if (!Settings.canDrawOverlays(this)) {
+            text(p, getString(R.string.overlay_text), 15, ui.liveText, 20);
+            add(p, ui.button(getString(R.string.overlay_allow), ui.dock, Ui.WHITE, new Runnable() {
+                @Override public void run() { askOverlay(); }
+            }), 12);
+        }
         ui.space(p);
-        p.addView(ui.button("Reprendre le partage", Ui.WHITE, Ui.INK, 0, new Runnable() {
+        add(p, ui.button(getString(R.string.resume_share), Ui.WHITE, Ui.NIGHT_INK, new Runnable() {
             @Override public void run() { askResume(); }
-        }), ui.at(Ui.FILL, Ui.WRAP, 20));
-        p.addView(ui.button("Arrêter le partage", Ui.ORANGE, Ui.INK, 0, new Runnable() {
+        }), 20);
+        add(p, ui.button(getString(R.string.stop_share), Ui.ORANGE, Ui.NIGHT_INK, new Runnable() {
             @Override public void run() { stopSharing(); }
-        }), ui.at(Ui.FILL, Ui.WRAP, 12));
-        show(p, Ui.INK, true, null);
+        }), 12);
+        show("suspended", scene(.36f, 340, 62, Scene.SHARP, Scene.LOCK), p, ui.live);
     }
 
     // 5. En direct
     private void live(final ShareService s) {
-        LinearLayout p = page();
+        List<LocalServer.Viewer> v = s.viewers();
+        boolean none = v.isEmpty(), still = s.paused() || s.hidden() || none;
         LinearLayout h = ui.row();
-        h.setMinimumHeight(ui.dp(44));
-        boolean still = s.paused() || s.hidden();
+        h.setMinimumHeight(ui.dp(48));
         View dot = new View(this);
-        dot.setBackground(ui.shape(still ? 0xFFAAB9FF : Ui.ORANGE, 6));
+        dot.setBackground(ui.shape(still ? Ui.WHITE : Ui.ORANGE, 6));
         h.addView(dot, new LinearLayout.LayoutParams(ui.dp(12), ui.dp(12)));
-        h.addView(ui.text(s.hidden() ? "Écran masqué" : s.paused() ? "En pause" : "En direct", 17, 700, Ui.WHITE), ui.weight(10));
+        h.addView(ui.text(getString(s.hidden() ? R.string.live_hidden : s.paused() ? R.string.live_paused : R.string.live), 17, 700, Ui.WHITE), ui.weight(10));
         clock = ui.text(time(s.elapsed()), 17, 600, Ui.WHITE);
         h.addView(clock);
-        p.addView(h);
 
-        List<LocalServer.Viewer> v = s.viewers();
-        p.addView(ui.title(v.isEmpty() ? "Aucun ordinateur connecté" : s.hidden() ? "L’ordinateur ne voit plus rien"
-                : s.paused() ? "L’ordinateur voit une image figée" : "L’ordinateur voit tout votre écran", 36, Ui.WHITE), ui.at(Ui.FILL, Ui.WRAP, 28));
-        p.addView(ui.text(v.isEmpty() ? "Rouvrez l’adresse " + s.ip() + ":" + s.port() + " dans le navigateur."
-                : "Vous pouvez quitter Reflet et ouvrir une autre app. Une notification permet d’arrêter à tout moment.", 17, 400, 0xFFB7BFCC), ui.at(Ui.FILL, Ui.WRAP, 12));
-        for (int i = 0; i < v.size(); i++) {
+        LinearLayout p = body(24);
+        title(p, none ? getString(R.string.sees_nobody) : s.hidden() ? getString(R.string.sees_nothing) : s.paused() ? getString(R.string.sees_frozen)
+                : v.size() == 1 ? getString(R.string.sees_one) : getString(R.string.sees_many, v.size()), 30, Ui.WHITE);
+        for (LocalServer.Viewer x : v) {
             LinearLayout r = ui.row();
-            r.setPadding(ui.dp(18), ui.dp(16), ui.dp(18), ui.dp(16));
-            r.setBackground(ui.shape(Ui.NIGHT, 18));
-            r.addView(ui.icon(R.drawable.ic_pc, 0xFFAAB9FF, 24));
-            LinearLayout t = ui.col();
-            t.addView(ui.text(v.get(i).name, 16, 600, Ui.WHITE));
-            t.addView(ui.text(v.get(i).ip, 14, 400, 0xFFB7BFCC), ui.at(Ui.WRAP, Ui.WRAP, 3));
-            r.addView(t, ui.weight(14));
-            p.addView(r, ui.at(Ui.FILL, Ui.WRAP, i == 0 ? 28 : 10));
+            r.addView(ui.icon(R.drawable.ic_pc, ui.liveText, 22));
+            r.addView(ui.text(x.name, 16, 400, ui.liveText), ui.weight(10));
+            add(p, r, 12);
         }
+        text(p, none ? getString(R.string.reopen, s.ip() + ":" + s.port()) : getString(R.string.leave_app), 15, ui.liveText, 12);
         if (Build.VERSION.SDK_INT >= 29 && prefs.sound() && !s.soundPossible() && !s.soundAllowed()) {
-            p.addView(ui.text("L’ordinateur n’a pas le son. Android demande l’autorisation du micro pour l’envoyer, mais Reflet n’écoute jamais le micro.", 16, 400, 0xFFB7BFCC), ui.at(Ui.FILL, Ui.WRAP, 24));
-            p.addView(ui.button("Autoriser le son", Ui.WHITE, Ui.INK, 0, new Runnable() {
+            text(p, getString(R.string.sound_missing), 15, ui.liveText, 18);
+            add(p, ui.button(getString(R.string.sound_allow), Ui.WHITE, Ui.NIGHT_INK, new Runnable() {
                 @Override public void run() { requestPermissions(new String[] {Manifest.permission.RECORD_AUDIO}, ASK_SOUND); }
-            }), ui.at(Ui.FILL, Ui.WRAP, 12));
+            }), 12);
         }
         ui.space(p);
         LinearLayout b = ui.row();
-        b.addView(control(s.paused() ? R.drawable.ic_play : R.drawable.ic_pause, s.paused() ? "Reprendre" : "Pause", s.paused(), new Runnable() {
+        b.setBaselineAligned(false);
+        control(b, s.paused() ? R.drawable.ic_play : R.drawable.ic_pause, getString(s.paused() ? R.string.resume : R.string.pause), s.paused(), new Runnable() {
             @Override public void run() { s.setPaused(!s.paused()); }
-        }), ui.weight(0));
-        b.addView(control(R.drawable.ic_eye, s.hidden() ? "Afficher" : "Masquer", s.hidden(), new Runnable() {
+        });
+        control(b, R.drawable.ic_eye, getString(s.hidden() ? R.string.unhide : R.string.hide), s.hidden(), new Runnable() {
             @Override public void run() { s.setHidden(!s.hidden()); }
-        }), ui.weight(10));
-        if (s.soundPossible()) b.addView(control(R.drawable.ic_sound, s.sound() ? "Son activé" : "Son coupé", s.sound(), new Runnable() {
+        });
+        if (s.soundPossible()) control(b, R.drawable.ic_sound, getString(R.string.sound), s.sound(), new Runnable() {
             @Override public void run() { s.setSound(!s.sound()); }
-        }), ui.weight(10));
-        p.addView(b);
-        p.addView(control(R.drawable.ic_moon, s.dark() ? "Écran sombre activé" : "Écran sombre", s.dark(), new Runnable() {
+        });
+        control(b, R.drawable.ic_moon, getString(R.string.dim), s.dark(), new Runnable() {
             @Override public void run() { toggleDark(s); }
-        }), ui.at(Ui.FILL, Ui.WRAP, 10));
-        p.addView(ui.button("Arrêter le partage", Ui.ORANGE, Ui.INK, 0, new Runnable() {
+        });
+        add(p, b, 0);
+        add(p, ui.button(getString(R.string.stop_share), Ui.ORANGE, Ui.NIGHT_INK, new Runnable() {
             @Override public void run() { stopSharing(); }
-        }), ui.at(Ui.FILL, Ui.WRAP, 20));
-        show(p, Ui.INK, true, null);
+        }), 12);
+        show("live", over(scene(.46f, 452, 108, none ? Scene.EMPTY : Scene.SHARP, none ? Scene.NONE : s.hidden() ? Scene.HIDE : s.paused() ? Scene.PAUSE : Scene.NONE), h), p, ui.live);
     }
 
-    private View control(int icon, String label, boolean on, Runnable r) {
-        int fg = on ? Ui.INK : Ui.WHITE;
+    private void control(LinearLayout row, int icon, String label, boolean on, Runnable r) {
+        int fg = on ? Ui.NIGHT_INK : Ui.WHITE;
         LinearLayout c = ui.col();
         c.setGravity(Gravity.CENTER);
         c.setMinimumHeight(ui.dp(84));
-        ui.press(c, ui.shape(on ? Ui.WHITE : Ui.NIGHT, 18), 18, on ? 0x22000000 : 0x33FFFFFF);
+        ui.press(c, ui.shape(on ? Ui.WHITE : ui.dock, 20), 20, on ? 0x22000000 : 0x33FFFFFF);
         c.addView(ui.icon(icon, fg, 24));
-        c.addView(ui.text(label, 14, 600, fg), ui.at(Ui.WRAP, Ui.WRAP, 8));
+        TextView t = ui.text(label, 14, 600, fg);
+        t.setMaxLines(1);
+        t.setGravity(Gravity.CENTER);
+        c.setPadding(ui.dp(4), 0, ui.dp(4), 0);
+        // Quatre commandes de front : un mot long ou un texte agrandi se réduit au lieu d'être coupé.
+        t.setAutoSizeTextTypeUniformWithConfiguration(9, 14, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+        c.addView(t, ui.at(Ui.FILL, ui.dp(22), 6));
         c.setContentDescription(label);
+        c.setSelected(on);
         ui.tap(c, r);
-        return c;
+        row.addView(c, ui.weight(row.getChildCount() == 0 ? 0 : 8));
     }
 
     // 6. Fin
     private void ended() {
-        LinearLayout p = page();
         String error = ShareService.endedError;
         boolean shared = ShareService.endedDuration > 0;
-        ImageView i = ui.icon(R.drawable.ic_ok, Ui.WHITE, 88);
-        i.setPadding(ui.dp(20), ui.dp(20), ui.dp(20), ui.dp(20));
-        i.setBackground(ui.shape(error == null ? Ui.COBALT : Ui.MUTED, 28));
-        LinearLayout.LayoutParams ip = ui.at(ui.dp(88), ui.dp(88), 48);
-        p.addView(i, ip);
-        p.addView(ui.title(shared ? "Partage terminé" : "Partage arrêté", 36, Ui.INK), ui.at(Ui.FILL, Ui.WRAP, 28));
-        p.addView(ui.text(error != null ? error : "L’adresse ne fonctionne plus. L’ordinateur ne voit plus rien de votre écran.", 17, 400, Ui.TEXT), ui.at(Ui.FILL, Ui.WRAP, 12));
+        LinearLayout p = body(26);
+        title(p, getString(R.string.ended), 32, ui.ink);
+        text(p, error != null ? error : getString(R.string.ended_text), 17, ui.text, 12);
         if (shared) {
-            p.addView(ui.line(Ui.LINE), ui.at(Ui.FILL, ui.dp(1), 28));
-            fact(p, "Durée", time(ShareService.endedDuration));
-            fact(p, "Ordinateur", ShareService.endedComputer);
+            add(p, ui.line(ui.line), 20);
+            fact(p, getString(R.string.duration), time(ShareService.endedDuration));
+            fact(p, getString(R.string.computer), ShareService.endedComputer);
         }
         ui.space(p);
-        p.addView(ui.primary("Partager à nouveau", new Runnable() {
+        add(p, ui.primary(getString(R.string.share_again), new Runnable() {
             @Override public void run() { share(); }
-        }), ui.at(Ui.FILL, Ui.WRAP, 0));
-        p.addView(ui.secondary("Retour à l’accueil", to(HOME)), ui.at(Ui.FILL, Ui.WRAP, 12));
-        show(p, Ui.WHITE, false, null);
+        }), 0);
+        add(p, ui.secondary(getString(R.string.go_home), to(HOME)), 12);
+        show("ended", scene(.36f, 340, 62, Scene.EMPTY, Scene.NONE), p, ui.bg);
     }
 
     private void fact(LinearLayout p, String a, String b) {
         LinearLayout r = ui.row();
-        r.setMinimumHeight(ui.dp(58));
-        r.addView(ui.text(a, 16, 400, Ui.TEXT), ui.weight(0));
-        r.addView(ui.text(b, 16, 600, Ui.INK));
+        r.setMinimumHeight(ui.dp(54));
+        r.addView(ui.text(a, 16, 400, ui.text), ui.weight(0));
+        r.addView(ui.text(b, 16, 600, ui.ink));
         p.addView(r);
-        p.addView(ui.line(Ui.LINE));
+        p.addView(ui.line(ui.line));
     }
 
-    // Sans Wi-Fi
+    // Pas de Wi-Fi
     private void noWifi() {
-        LinearLayout p = page();
-        p.addView(back("Connexion", Ui.INK, to(HOME)));
-        p.addView(new Art(this, Art.HOTSPOT), ui.at(Ui.FILL, Ui.WRAP, 12));
-        p.addView(ui.title("Pas de Wi-Fi ? Votre téléphone suffit", 30, Ui.INK), ui.at(Ui.FILL, Ui.WRAP, 24));
-        p.addView(ui.text("Il peut créer son propre réseau, même sans internet.", 17, 400, Ui.TEXT), ui.at(Ui.FILL, Ui.WRAP, 10));
-        step(p, "1", "Activez le point d’accès", "Coupez les données mobiles pour ne rien consommer.");
-        step(p, "2", "Connectez l’ordinateur", "Choisissez le réseau de votre téléphone.");
+        LinearLayout h = ui.row();
+        h.addView(square(R.drawable.ic_back, getString(R.string.back), ui.floor, Ui.WHITE, to(HOME)));
+        LinearLayout p = body(26);
+        title(p, getString(R.string.hotspot_title), 30, ui.ink);
+        text(p, getString(R.string.hotspot_text), 17, ui.text, 10);
+        step(p, "1", getString(R.string.hotspot1), getString(R.string.hotspot1_text));
+        step(p, "2", getString(R.string.hotspot2), getString(R.string.hotspot2_text));
         ui.space(p);
-        p.addView(ui.primary("Ouvrir le point d’accès", new Runnable() {
+        add(p, ui.primary(getString(R.string.hotspot_open), new Runnable() {
             @Override public void run() { openHotspot(); }
-        }), ui.at(Ui.FILL, Ui.WRAP, 0));
-        p.addView(ui.secondary("C’est fait, continuer", new Runnable() {
+        }), 0);
+        add(p, ui.secondary(getString(R.string.hotspot_done), new Runnable() {
             @Override public void run() {
-                if (LocalNet.address() == null) Toast.makeText(MainActivity.this, "Aucun réseau détecté pour le moment.", Toast.LENGTH_LONG).show();
+                if (LocalNet.address() == null) Toast.makeText(MainActivity.this, R.string.no_network, Toast.LENGTH_LONG).show();
                 else share();
             }
-        }), ui.at(Ui.FILL, Ui.WRAP, 12));
-        show(p, Ui.WHITE, false, null);
+        }), 12);
+        show("nowifi", over(scene(.34f, 320, 92, Scene.EMPTY, Scene.WIFI), h), p, ui.bg);
     }
 
     private void step(LinearLayout p, String n, String a, String b) {
@@ -686,69 +759,107 @@ public final class MainActivity extends Activity {
         r.setGravity(Gravity.TOP);
         TextView t = ui.text(n, 16, 700, Ui.WHITE);
         t.setGravity(Gravity.CENTER);
-        t.setBackground(ui.shape(Ui.COBALT, 10));
+        t.setBackground(ui.shape(ui.button, 10));
         r.addView(t, new LinearLayout.LayoutParams(ui.dp(32), ui.dp(32)));
         LinearLayout c = ui.col();
-        c.addView(ui.text(a, 17, 600, Ui.INK));
-        c.addView(ui.text(b, 15, 400, Ui.MUTED), ui.at(Ui.FILL, Ui.WRAP, 3));
+        c.addView(ui.text(a, 17, 600, ui.ink));
+        c.addView(ui.text(b, 15, 400, ui.text), ui.at(Ui.FILL, Ui.WRAP, 3));
         r.addView(c, ui.weight(16));
-        p.addView(r, ui.at(Ui.FILL, Ui.WRAP, 20));
+        add(p, r, 20);
     }
 
     // Ordinateurs
     private void computers() {
-        LinearLayout p = page();
-        p.addView(ui.title("Ordinateurs", 34, Ui.INK), ui.at(Ui.FILL, Ui.WRAP, 12));
+        LinearLayout p = body(16);
+        header(p, getString(R.string.computers), to(HOME));
         List<Prefs.Computer> l = prefs.computers();
-        p.addView(ui.text(l.isEmpty() ? "Cochez « Se souvenir de cet ordinateur » lors d’une demande pour le retrouver ici."
-                : "Aucun ne peut voir votre écran sans votre accord.", 16, 400, Ui.TEXT), ui.at(Ui.FILL, Ui.WRAP, 10));
-        for (int i = 0; i < l.size(); i++) {
-            final Prefs.Computer c = l.get(i);
-            TextView f = ui.text("Oublier", 15, 600, Ui.COBALT);
+        text(p, getString(l.isEmpty() ? R.string.computers_none : R.string.computers_text), 16, ui.text, 20);
+        LinearLayout g = group(p, null);
+        for (final Prefs.Computer c : l) {
+            TextView f = ui.text(getString(R.string.forget), 15, 600, ui.accent);
             f.setPadding(ui.dp(12), ui.dp(14), 0, ui.dp(14));
-            f.setContentDescription("Oublier " + c.name);
+            f.setContentDescription(getString(R.string.forget_name, c.name));
             ui.tap(f, new Runnable() {
                 @Override public void run() { prefs.forget(c.id); render(); }
             });
-            String when = DateUtils.getRelativeTimeSpanString(c.last, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString();
-            p.addView(ui.item(R.drawable.ic_pc, c.name, when, f), ui.at(Ui.FILL, Ui.WRAP, i == 0 ? 20 : 0));
-            p.addView(ui.line(Ui.LINE));
+            put(g, ui.item(R.drawable.ic_pc, c.name, getString(R.string.last_share, when(c.last)), f));
         }
-        show(p, Ui.WHITE, false, tabs());
+        if (l.isEmpty()) p.removeView(g);
+        show("computers", null, p, ui.bg);
+    }
+
+    /** Réglages réunis dans un bloc arrondi, avec ou sans titre. */
+    private LinearLayout group(LinearLayout p, String name) {
+        if (name != null) add(p, ui.title(name, 17, ui.ink), 26);
+        LinearLayout g = ui.col();
+        g.setBackground(ui.shape(ui.soft, 20));
+        g.setPadding(ui.dp(18), ui.dp(4), ui.dp(14), ui.dp(4));
+        add(p, g, name != null ? 10 : 20);
+        return g;
+    }
+
+    private void put(LinearLayout g, View v) {
+        if (g.getChildCount() > 0) g.addView(ui.line(ui.line));
+        g.addView(v);
+    }
+
+    private View link(String title, String detail, Runnable r) {
+        LinearLayout l = ui.item(0, title, detail, ui.icon(R.drawable.ic_chev, ui.text, 20));
+        ui.tap(l, r);
+        return l;
     }
 
     // Réglages
     private void settings() {
-        LinearLayout p = page();
-        p.addView(ui.title("Réglages", 34, Ui.INK), ui.at(Ui.FILL, Ui.WRAP, 12));
-        p.addView(ui.title("Image", 18, Ui.INK), ui.at(Ui.FILL, Ui.WRAP, 28));
+        LinearLayout p = body(16);
+        header(p, getString(R.string.settings), to(HOME));
+        add(p, ui.title(getString(R.string.picture), 17, ui.ink), 26);
         LinearLayout seg = ui.row();
-        seg.setBackground(ui.shape(Ui.SOFT, 14));
-        seg.setPadding(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4));
-        String[] names = {"Auto", "Fluide", "Nette"};
+        seg.setBackground(ui.shape(ui.soft, 20));
+        seg.setPadding(ui.dp(5), ui.dp(5), ui.dp(5), ui.dp(5));
+        int[] names = {R.string.q_auto, R.string.q_smooth, R.string.q_sharp};
         for (int i = 0; i < 3; i++) {
             final int q = i;
             boolean on = prefs.quality() == i;
-            TextView t = ui.text(names[i], 15, 600, on ? Ui.WHITE : Ui.INK);
+            TextView t = ui.text(getString(names[i]), 16, 600, on ? Ui.WHITE : ui.ink);
             t.setGravity(Gravity.CENTER);
-            t.setMinHeight(ui.dp(48));
+            t.setMinHeight(ui.dp(50));
             t.setSelected(on);
-            if (on) t.setBackground(ui.shape(Ui.COBALT, 10));
+            if (on) t.setBackground(ui.shape(ui.button, 16));
             ui.tap(t, new Runnable() {
                 @Override public void run() { prefs.setQuality(q); render(); }
             });
             seg.addView(t, new LinearLayout.LayoutParams(0, Ui.WRAP, 1));
         }
-        p.addView(seg, ui.at(Ui.FILL, Ui.WRAP, 12));
-        p.addView(ui.text("Fluide pour les jeux, nette pour lire du texte.", 14, 400, Ui.MUTED), ui.at(Ui.FILL, Ui.WRAP, 10));
-        p.addView(ui.title("Partage", 18, Ui.INK), ui.at(Ui.FILL, Ui.WRAP, 28));
-        if (Build.VERSION.SDK_INT >= 29) {
-            p.addView(ui.item(0, "Son du téléphone", "Certaines apps le bloquent", soundSwitch()));
-            p.addView(ui.line(Ui.LINE));
-        }
-        p.addView(ui.item(0, "Arrêt automatique", "Après 10 min sans ordinateur", ui.toggle("Arrêt automatique", prefs.autoStop(), new Ui.Toggle() {
+        add(p, seg, 10);
+        text(p, getString(R.string.q_text), 14, ui.text, 10);
+
+        LinearLayout g = group(p, getString(R.string.sharing));
+        if (Build.VERSION.SDK_INT >= 29) put(g, ui.item(0, getString(R.string.phone_sound), getString(R.string.phone_sound_text), soundSwitch()));
+        put(g, ui.item(0, getString(R.string.auto_stop), getString(R.string.auto_stop_text), ui.toggle(getString(R.string.auto_stop), prefs.autoStop(), new Ui.Toggle() {
             @Override public void set(boolean on) { prefs.setAutoStop(on); }
         })));
-        show(p, Ui.WHITE, false, tabs());
+        put(g, link(getString(R.string.after_lock), getString(Settings.canDrawOverlays(this) ? R.string.after_lock_on : R.string.after_lock_off), new Runnable() {
+            @Override public void run() { askOverlay(); }
+        }));
+        g = group(p, getString(R.string.help));
+        put(g, link(getString(R.string.how_it_works), getString(R.string.three_steps), new Runnable() {
+            @Override public void run() { openGuide(SETTINGS); }
+        }));
+        if (Build.VERSION.SDK_INT >= 33) put(g, link(getString(R.string.language), getString(R.string.language_name), new Runnable() {
+            @Override public void run() { startSafely(new Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", getPackageName(), null)), null); }
+        }));
+        put(g, link(getString(R.string.privacy), getString(R.string.privacy_text), new Runnable() {
+            @Override public void run() { startSafely(new Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.privacy_url))), getString(R.string.privacy_url)); }
+        }));
+        show("settings", null, p, ui.bg);
+    }
+
+    private void startSafely(Intent i, String otherwise) {
+        try {
+            startActivity(i);
+        } catch (ActivityNotFoundException e) {
+            if (otherwise != null) Toast.makeText(this, otherwise, Toast.LENGTH_LONG).show();
+        }
     }
 }

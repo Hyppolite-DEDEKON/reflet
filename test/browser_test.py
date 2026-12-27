@@ -17,7 +17,7 @@ check('Origin étranger refusé','403' in raw('GET /ws HTTP/1.1\r\nHost: 127.0.0
 check('Chemin inconnu refusé','404' in raw('GET /../AndroidManifest.xml HTTP/1.1\r\nHost: 127.0.0.1:18080\r\n\r\n'))
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--autoplay-policy=user-gesture-required','--no-sandbox'])
-    x=b.new_context(viewport={'width':1280,'height':800}); g=x.new_page(); errs=[]; got=[]
+    x=b.new_context(locale='fr-FR',viewport={'width':1280,'height':800}); g=x.new_page(); errs=[]; got=[]
     g.on('pageerror',lambda e:errs.append(str(e)))
     g.on('websocket',lambda w:w.on('framereceived',lambda d:got.append(d if isinstance(d,str) else len(d))))
     g.goto(U); g.wait_for_function("document.getElementById('title').textContent.startsWith('Confirmez')")
@@ -48,10 +48,10 @@ with sync_playwright() as pw:
     k=len([l for l in log if l.startswith('REQ')]); g.reload(); time.sleep(3); a=T(); time.sleep(1.5); c=T()
     check('Reconnexion sans nouvelle demande',k==len([l for l in log if l.startswith('REQ')]) and c[0]>a[0]+1,str(c))
     # Deuxième ordinateur sur écran immobile
-    cmd('still'); time.sleep(.5); y=b.new_context(viewport={'width':1280,'height':800}); h=y.new_page(); h.goto(U); time.sleep(1.5); cmd('ok'); time.sleep(3)
+    cmd('still'); time.sleep(.5); y=b.new_context(locale='fr-FR',viewport={'width':1280,'height':800}); h=y.new_page(); h.goto(U); time.sleep(1.5); cmd('ok'); time.sleep(3)
     check('2e ordinateur, écran immobile : image visible',h.evaluate("document.getElementById('v').videoWidth")==1600 and not h.is_visible('#cover')); h.screenshot(path='/tmp/s5.png'); cmd('move')
     for i in range(3):
-        r=b.new_context().new_page() if i==0 else r
+        r=b.new_context(locale='fr-FR').new_page() if i==0 else r
         if i==0: r.goto(U)
         else: r.click('#again')
         r.wait_for_function("document.getElementById('title').textContent.startsWith('Confirmez')"); time.sleep(.3); cmd('no'); r.wait_for_function("document.getElementById('title').textContent.startsWith('Demande')")

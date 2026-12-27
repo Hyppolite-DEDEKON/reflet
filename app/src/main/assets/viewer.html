@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,28 +10,34 @@
 @font-face{font-family:SG;src:url(/fonts/sg700.woff2) format("woff2");font-weight:700}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
-body{font:17px/1.45 SG,system-ui,sans-serif;color:#10141C;background:#fff}
+:root{color-scheme:light dark;--bg:#fff;--ink:#10141C;--text:#4C5566;--accent:#1B3FD6;--button:#1B3FD6;--stage:#1B3FD6;--floor:#1735B5;--frame:#0E1530;--pc:#C9D4FF;--card:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#10141C;--ink:#fff;--text:#B7BFCC;--accent:#AAB9FF;--button:#3F62F5;--stage:#14277F;--floor:#0F1E63;--frame:#05070D;--pc:#2A3C94;--card:#DDE1EA}}
+body{font:17px/1.45 SG,system-ui,sans-serif;color:var(--ink);background:var(--bg)}
 [hidden]{display:none!important}
 h1{margin:0;font-size:clamp(34px,4vw,48px);line-height:1.06;letter-spacing:-.02em}
-p{margin:0;color:#4C5566;font-size:19px}
-button{font:600 16px SG,system-ui,sans-serif;min-height:52px;border:0;border-radius:14px;padding:0 18px;cursor:pointer}
+p{margin:0;color:var(--text);font-size:19px}
+button{font:600 16px SG,system-ui,sans-serif;min-height:56px;border:0;border-radius:18px;padding:0 18px;cursor:pointer}
 button:focus-visible{outline:3px solid #FF6A45;outline-offset:3px}
-.go{background:#1B3FD6;color:#fff;align-self:flex-start;padding:0 28px}
+.go{background:var(--button);color:#fff;align-self:flex-start;padding:0 28px}
 .split{min-height:100%;display:flex;flex-wrap:wrap}
 .split>*{flex:1 1 420px;min-width:0}
-#art{background:#1B3FD6;color:#fff;display:flex;align-items:center;justify-content:center;min-height:340px;font-weight:700;font-size:clamp(200px,25vw,330px);line-height:1;letter-spacing:-.05em}
-#art.off{background:#E3E9FF;color:#1B3FD6}#art.bad{background:#FF8A6B;color:#10141C}
+#scene{position:relative;background:var(--stage);min-height:340px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+#scene svg{position:absolute;inset:0;width:100%;height:100%}
+#scene .far{filter:blur(20px);opacity:.75}
+#scene.off .far,#scene.bad .far{display:none}
+#art{position:relative;background:#fff;color:#1B3FD6;border-radius:32px;padding:.14em .3em .18em;font-weight:700;font-size:clamp(120px,15vw,210px);line-height:1;letter-spacing:-.04em}
+#scene.off #art{color:#10141C}#scene.bad #art{background:#FF6A45;color:#10141C}
 .say{padding:48px clamp(24px,5vw,72px);display:flex;flex-direction:column;justify-content:space-between;gap:40px}
 .say>div{display:flex;flex-direction:column;gap:18px}
-.say>b{color:#1B3FD6;font-size:20px}.say>small{color:#566070;font-size:15px}
+.say>b{color:var(--accent);font-size:22px}.say>small{color:var(--text);font-size:15px}
 #live{height:100%;display:flex;flex-wrap:wrap;background:#10141C;color:#fff;overflow:auto}
 .side{flex:1 1 210px;max-width:320px;padding:36px 28px;display:flex;flex-direction:column;justify-content:space-between;gap:28px}
-.side h1{font-size:34px}
-.stage{flex:1 1 420px;min-width:0;height:100%;min-height:420px;background:#1B3FD6;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
-#frame{position:relative;background:#10141C;border:10px solid #10141C;border-radius:34px;overflow:hidden}
+.side{min-width:0}.side h1{font-size:34px;overflow-wrap:anywhere}
+.stage{flex:1 1 420px;min-width:0;height:100%;min-height:420px;background:var(--stage);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+#frame{position:relative;background:var(--frame);border:10px solid var(--frame);border-radius:34px;overflow:hidden}
 #frame video,#frame canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
 #frame canvas{pointer-events:none;touch-action:none}#frame canvas.on{pointer-events:auto;cursor:crosshair}
-#cover{position:absolute;inset:0;background:#1B3FD6;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:24px;font-weight:600;line-height:1.25}
+#cover{position:absolute;inset:0;background:var(--frame);color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:24px;font-weight:600;line-height:1.25}
 .stage:fullscreen{background:#000}.stage:fullscreen #frame{border:0;border-radius:0}
 .dot{display:flex;align-items:center;gap:10px;font-weight:600}.dot:before{content:"";width:12px;height:12px;border-radius:6px;background:#FF6A45}
 .dot.still:before{background:#AAB9FF}
@@ -50,24 +56,24 @@ dl{margin:0}dt{font-size:14px;color:#B7BFCC}dd{margin:0 0 14px;font-weight:600}
 </head>
 <body>
 <main id="msg" class="split">
-  <div id="art" aria-hidden="true"></div>
+  <div id="scene" aria-hidden="true"><svg viewBox="0 0 390 480" preserveAspectRatio="xMidYMid slice"><defs><clipPath id="top"><rect width="212" height="460" rx="28"/></clipPath><clipPath id="hand"><path d="M-900 0H195V900H-900Z"/></clipPath><clipPath id="pc"><rect x="207" y="68" width="1200" height="900" rx="5"/></clipPath></defs><path fill="var(--floor)" d="M-900 416H1300V900H-900Z"/><g clip-path="url(#hand)"><rect x="72" y="180" width="8" height="52" rx="2" fill="var(--frame)"/><rect x="76" y="77" width="238" height="486" rx="40" fill="var(--frame)"/><g transform="translate(89 90)"><rect width="212" height="460" rx="28" fill="var(--card)"/><g clip-path="url(#top)"><path fill="#FFB59F" d="M0 0H212V200H0Z"/><circle cx="163" cy="58" r="21" fill="#FFF3EE"/><path fill="#F0562E" d="M0 156Q51 64 107 122Q163 172 212 98V200H0Z"/><path fill="#C93F1C" d="M0 186Q53 142 108 176Q161 204 212 164V200H0Z"/></g><rect x="22" y="236" width="138" height="17" rx="8" fill="#10141C"/><rect x="22" y="270" width="168" height="11" rx="5" fill="#A9B3C6"/><rect x="22" y="292" width="146" height="11" rx="5" fill="#A9B3C6"/><rect x="22" y="332" width="168" height="40" rx="20" fill="#1B3FD6"/></g></g><rect x="195" y="56" width="1200" height="900" rx="14" fill="var(--frame)"/><g clip-path="url(#pc)"><path fill="var(--pc)" d="M195 56H1400V956H195Z"/><g class="far"><g transform="translate(89 90)"><rect width="212" height="460" rx="28" fill="var(--card)"/><g clip-path="url(#top)"><path fill="#FFB59F" d="M0 0H212V200H0Z"/><circle cx="163" cy="58" r="21" fill="#FFF3EE"/><path fill="#F0562E" d="M0 156Q51 64 107 122Q163 172 212 98V200H0Z"/><path fill="#C93F1C" d="M0 186Q53 142 108 176Q161 204 212 164V200H0Z"/></g><rect x="22" y="236" width="138" height="17" rx="8" fill="#10141C"/><rect x="22" y="270" width="168" height="11" rx="5" fill="#A9B3C6"/><rect x="22" y="292" width="146" height="11" rx="5" fill="#A9B3C6"/><rect x="22" y="332" width="168" height="40" rx="20" fill="#1B3FD6"/></g></g></g></svg><div id="art" hidden></div></div>
   <div class="say"><b>Reflet</b>
-    <div role="status"><h1 id="title">Connexion au téléphone</h1><p id="text">Un instant.</p><button id="again" class="go" hidden>Demander à nouveau</button></div>
-    <small>La vidéo reste sur votre réseau local. Elle ne passe pas par internet.</small></div>
+    <div role="status"><h1 id="title" data-t="connecting">Connecting to the phone</h1><p id="text" data-t="moment">One moment.</p><button id="again" class="go" hidden data-t="again">Ask again</button></div>
+    <small data-t="local">The video stays on your local network. It never goes over the internet.</small></div>
 </main>
 <main id="live" hidden>
-  <div class="side"><div><b style="font-size:20px">Reflet</b><div id="status" class="dot" style="margin:26px 0 8px">En direct</div><h1 id="phone"></h1></div>
-    <dl><dt>Durée</dt><dd id="time">00:00</dd><dt>Image</dt><dd id="size">En attente</dd><dt>Retard de lecture</dt><dd id="lag">Mesure en cours</dd></dl></div>
-  <div class="stage" id="stage"><div id="frame"><video id="v" muted playsinline autoplay></video><canvas id="ink"></canvas><div id="cover">L’image arrive</div></div><div id="ask" hidden><button id="askon" class="on">Activer le son</button><button id="askno" class="no">Continuer sans le son</button></div></div>
+  <div class="side"><div><b style="font-size:20px">Reflet</b><div id="status" class="dot" style="margin:26px 0 8px" data-t="live">Live</div><h1 id="phone"></h1></div>
+    <dl><dt data-t="time">Duration</dt><dd id="time">00:00</dd><dt data-t="size">Picture</dt><dd id="size" data-t="wait">Waiting</dd><dt data-t="lag">Playback delay</dt><dd id="lag" data-t="measuring">Measuring</dd></dl></div>
+  <div class="stage" id="stage"><div id="frame"><video id="v" muted playsinline autoplay></video><canvas id="ink"></canvas><div id="cover" data-t="coming">The picture is coming</div></div><div id="ask" hidden><button id="askon" class="on" data-t="sound_turn_on">Turn on sound</button><button id="askno" class="no" data-t="sound_no">Continue without sound</button></div></div>
   <div class="side"><div class="tools">
-    <button id="full"><svg viewBox="0 0 24 24"><path d="M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15"/></svg>Plein écran</button>
-    <button id="turn"><svg viewBox="0 0 24 24"><path d="M20 12A8 8 0 1 1 17 6M17 2V6.5H12.5"/></svg>Pivoter</button>
-    <button id="shot"><svg viewBox="0 0 24 24"><path d="M3 7H8L10 4H14L16 7H21V19H3ZM12 9.5A3.5 3.5 0 1 1 11.9 9.5"/></svg>Capturer l’image</button>
-    <button id="pen" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 20L5 15L16 4L20 8L9 19Z"/></svg>Annoter</button>
-    <button id="wipe" hidden><svg viewBox="0 0 24 24"><path d="M6 6L18 18M18 6L6 18"/></svg>Effacer les traits</button>
-    <button id="snd" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M4 9V15H8L13 19V5L8 9ZM16 9Q18 12 16 15M19 6Q23 12 19 18"/></svg><span>Activer le son</span></button>
-    <p id="nosnd" hidden>Le téléphone n’envoie pas de son.</p>
-  </div><button id="quit">Quitter</button></div>
+    <button id="full"><svg viewBox="0 0 24 24"><path d="M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15"/></svg><span data-t="full">Full screen</span></button>
+    <button id="turn"><svg viewBox="0 0 24 24"><path d="M20 12A8 8 0 1 1 17 6M17 2V6.5H12.5"/></svg><span data-t="turn">Rotate</span></button>
+    <button id="shot"><svg viewBox="0 0 24 24"><path d="M3 7H8L10 4H14L16 7H21V19H3ZM12 9.5A3.5 3.5 0 1 1 11.9 9.5"/></svg><span data-t="shot">Save a picture</span></button>
+    <button id="pen" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 20L5 15L16 4L20 8L9 19Z"/></svg><span data-t="pen">Draw</span></button>
+    <button id="wipe" hidden><svg viewBox="0 0 24 24"><path d="M6 6L18 18M18 6L6 18"/></svg><span data-t="wipe">Erase drawing</span></button>
+    <button id="snd" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M4 9V15H8L13 19V5L8 9ZM16 9Q18 12 16 15M19 6Q23 12 19 18"/></svg><span data-t="sound_turn_on">Turn on sound</span></button>
+    <p id="nosnd" hidden data-t="sound_none">The phone isn’t sending sound.</p>
+  </div><button id="quit" data-t="quit">Leave</button></div>
 </main>
 <script src="/viewer.js"></script>
 </body>

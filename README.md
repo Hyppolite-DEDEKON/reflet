@@ -4,7 +4,8 @@ Affiche l'écran du téléphone dans le navigateur d'un ordinateur du même rés
 
 - `core/LocalServer.java` : serveur HTTP et WebSocket, accords, reprise, limites. Java pur.
 - `ScreenEncoder.java` : capture et H.264 matériel. `SoundCapture.java` : son des apps (Android 10+).
-- `ShareService.java` : partage en cours et notifications. `MainActivity.java` : écrans.
+- `ShareService.java` : partage en cours et notifications. `MainActivity.java` : écrans. `Scene.java` : le motif animé (téléphone à gauche, ordinateur à droite).
+- Langues : `res/values*/strings.xml` pour l’application, `TEXTS` au début de `assets/viewer.js` pour la page. Anglais par défaut, français, espagnol, portugais.
 - `assets/viewer.html` et `viewer.js` : page ouverte sur l'ordinateur.
 
 ## Construire

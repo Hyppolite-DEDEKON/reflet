@@ -2,6 +2,7 @@ package app.reflet.partage;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
@@ -16,18 +17,40 @@ import android.widget.TextView;
 
 /** Briques visuelles communes, reprises de la maquette. */
 final class Ui {
-    static final int COBALT = 0xFF1B3FD6, INK = 0xFF10141C, WHITE = 0xFFFFFFFF, TEXT = 0xFF4C5566, MUTED = 0xFF566070,
-            LINE = 0xFFDFE3EA, BORDER = 0xFFC3CAD8, SOFT = 0xFFEEF1F6, ORANGE = 0xFFFF6A45, NIGHT = 0xFF262D39, PALE = 0xFFDDE4FF;
+    static final int WHITE = 0xFFFFFFFF, NIGHT_INK = 0xFF10141C, ORANGE = 0xFFFF6A45;
     static final int FILL = ViewGroup.LayoutParams.MATCH_PARENT, WRAP = ViewGroup.LayoutParams.WRAP_CONTENT;
 
     interface Toggle { void set(boolean on); }
 
     final Context c;
     private final float density;
-    private final Typeface regular, semi, bold;
+    final Typeface regular, semi, bold;
+    final boolean dark;
+    /** Fond, texte, texte secondaire, filets, surfaces, boutons, accent. */
+    final int bg, ink, text, line, soft, button, accent;
+    /** La scène : mur, sol, cadres, écran de l'ordinateur, page du téléphone. */
+    final int stage, floor, frame, pc, card;
+    /** L'écran « En direct » : fond, texte secondaire, commandes. */
+    final int live, liveText, dock;
 
     Ui(Context c) {
         this.c = c;
+        dark = (c.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        bg = dark ? 0xFF10141C : WHITE;
+        ink = dark ? WHITE : NIGHT_INK;
+        text = dark ? 0xFFB7BFCC : 0xFF4C5566;
+        line = dark ? 0xFF2B3341 : 0xFFDFE3EA;
+        soft = dark ? 0xFF1D2430 : 0xFFEEF1F6;
+        button = dark ? 0xFF3F62F5 : 0xFF1B3FD6;
+        accent = dark ? 0xFFAAB9FF : 0xFF1B3FD6;
+        stage = dark ? 0xFF14277F : 0xFF1B3FD6;
+        floor = dark ? 0xFF0F1E63 : 0xFF1735B5;
+        frame = dark ? 0xFF05070D : 0xFF0E1530;
+        pc = dark ? 0xFF2A3C94 : 0xFFC9D4FF;
+        card = dark ? 0xFFDDE1EA : WHITE;
+        live = dark ? bg : stage;
+        liveText = dark ? text : 0xFFDDE4FF;
+        dock = dark ? 0xFF232B38 : floor;
         density = c.getResources().getDisplayMetrics().density;
         regular = Typeface.createFromAsset(c.getAssets(), "fonts/sg400.ttf");
         semi = Typeface.createFromAsset(c.getAssets(), "fonts/sg600.ttf");
@@ -91,26 +114,24 @@ final class Ui {
         v.setBackground(new RippleDrawable(ColorStateList.valueOf(ripple), bg, shape(WHITE, radius)));
     }
 
-    Button button(String s, int bg, int fg, int border, final Runnable r) {
+    Button button(String s, int bg, int fg, final Runnable r) {
         Button b = new Button(c);
         b.setText(s);
         b.setAllCaps(false);
         b.setTextSize(17);
         b.setTextColor(fg);
-        b.setTypeface(semi);
+        b.setTypeface(bold);
         b.setStateListAnimator(null);
-        b.setMinHeight(dp(56));
-        b.setMinimumHeight(dp(56));
+        b.setMinHeight(dp(60));
+        b.setMinimumHeight(dp(60));
         b.setPadding(dp(16), dp(8), dp(16), dp(8));
-        GradientDrawable d = shape(bg, 14);
-        if (border != 0) d.setStroke(dp(2), border);
-        press(b, d, 14, fg == WHITE ? 0x33FFFFFF : 0x22000000);
+        press(b, shape(bg, 20), 20, fg == WHITE ? 0x33FFFFFF : 0x22000000);
         tap(b, r);
         return b;
     }
 
-    Button primary(String s, Runnable r) { return button(s, COBALT, WHITE, 0, r); }
-    Button secondary(String s, Runnable r) { return button(s, WHITE, INK, BORDER, r); }
+    Button primary(String s, Runnable r) { return button(s, button, WHITE, r); }
+    Button secondary(String s, Runnable r) { return button(s, soft, ink, r); }
 
     void tap(View v, final Runnable r) {
         v.setOnClickListener(new View.OnClickListener() {
@@ -137,11 +158,11 @@ final class Ui {
     LinearLayout item(int icon, String title, String detail, View right) {
         LinearLayout r = row();
         r.setMinimumHeight(dp(68));
-        if (icon != 0) r.addView(icon(icon, COBALT, 24));
+        if (icon != 0) r.addView(icon(icon, accent, 24));
         LinearLayout t = col();
         t.setPadding(0, dp(10), dp(12), dp(10));
-        t.addView(text(title, 16, 600, INK));
-        t.addView(text(detail, 14, 400, MUTED), at(WRAP, WRAP, 3));
+        t.addView(text(title, 16, 600, ink));
+        t.addView(text(detail, 14, 400, text), at(WRAP, WRAP, 3));
         r.addView(t, weight(icon != 0 ? 14 : 0));
         if (right != null) r.addView(right);
         return r;
@@ -153,8 +174,8 @@ final class Ui {
         s.setContentDescription(label);
         s.setMinimumHeight(dp(48));
         int[][] st = {{android.R.attr.state_checked}, {}};
-        s.setThumbTintList(new ColorStateList(st, new int[]{COBALT, 0xFF8791A3}));
-        s.setTrackTintList(new ColorStateList(st, new int[]{0xFF9FB0F5, BORDER}));
+        s.setThumbTintList(new ColorStateList(st, new int[]{button, 0xFF8791A3}));
+        s.setTrackTintList(new ColorStateList(st, new int[]{dark ? 0xFF2A3C94 : 0xFF9FB0F5, dark ? 0xFF3A4353 : 0xFFC3CAD8}));
         s.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
             @Override public void onCheckedChanged(android.widget.CompoundButton b, boolean v) { t.set(v); }
         });

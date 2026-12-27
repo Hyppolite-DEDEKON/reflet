@@ -97,8 +97,8 @@ public final class ShareService extends Service implements LocalServer.Listener,
         super.onCreate();
         prefs = new Prefs(this);
         NotificationManager nm = notes();
-        NotificationChannel a = new NotificationChannel("partage", "Partage en cours", NotificationManager.IMPORTANCE_LOW);
-        NotificationChannel b = new NotificationChannel("demandes", "Demandes d’ordinateurs", NotificationManager.IMPORTANCE_HIGH);
+        NotificationChannel a = new NotificationChannel("partage", getString(R.string.channel_share), NotificationManager.IMPORTANCE_LOW);
+        NotificationChannel b = new NotificationChannel("demandes", getString(R.string.channel_requests), NotificationManager.IMPORTANCE_HIGH);
         nm.createNotificationChannel(a);
         nm.createNotificationChannel(b);
     }
@@ -193,7 +193,7 @@ public final class ShareService extends Service implements LocalServer.Listener,
             String now = LocalNet.address();
             if (now != null && !now.equals(ip)) {
                 if (live() || suspended) {
-                    end("Le téléphone a changé de réseau. Relancez le partage pour obtenir la nouvelle adresse.");
+                    end(getString(R.string.err_network));
                     return;
                 }
                 if (server != null) server.stop();
@@ -203,12 +203,12 @@ public final class ShareService extends Service implements LocalServer.Listener,
             }
             if (suspended && SystemClock.elapsedRealtime() - suspendedSince > IDLE_LIMIT) {
                 locked = true;
-                end("Le téléphone est resté verrouillé pendant 10 minutes.");
+                end(getString(R.string.err_locked));
                 return;
             }
             if (prefs.autoStop() && viewers().isEmpty() && request == null
                     && SystemClock.elapsedRealtime() - idleSince > IDLE_LIMIT) {
-                end("Aucun ordinateur connecté pendant 10 minutes.");
+                end(getString(R.string.err_idle));
                 return;
             }
             main.postDelayed(this, 3000);
@@ -272,7 +272,7 @@ public final class ShareService extends Service implements LocalServer.Listener,
             projection.registerCallback(projectionEnd, main);
         } catch (RuntimeException e) {
             Log.e("Reflet", "Capture impossible", e);
-            end("Android n’a pas autorisé la capture d’écran.");
+            end(getString(R.string.err_capture));
             return false;
         }
         if (liveSince == 0) liveSince = SystemClock.elapsedRealtime();
@@ -541,7 +541,7 @@ public final class ShareService extends Service implements LocalServer.Listener,
 
     @Override public void onEncoderFailed() {
         main.post(new Runnable() {
-            @Override public void run() { end("La puce vidéo de ce téléphone a refusé la capture. Essayez la qualité Fluide dans Réglages."); }
+            @Override public void run() { end(getString(R.string.err_encoder)); }
         });
     }
 
@@ -567,30 +567,30 @@ public final class ShareService extends Service implements LocalServer.Listener,
 
     private Notification mainNote() {
         int n = viewers().size();
-        String title = suspended ? "Partage en attente" : !live() ? "En attente d’un ordinateur" : hidden ? "Écran masqué" : paused ? "Partage en pause" : "Écran partagé";
-        String text = suspended ? "Touchez pour reprendre le partage" : !live() ? (ip == null ? "Aucun réseau local" : ip + ":" + port)
-                : n == 0 ? "Aucun ordinateur connecté" : n == 1 ? "Un ordinateur voit votre écran" : n + " ordinateurs voient votre écran";
+        String title = suspended ? getString(R.string.on_hold) : !live() ? getString(R.string.waiting) : hidden ? getString(R.string.live_hidden) : paused ? getString(R.string.live_paused) : getString(R.string.note_shared);
+        String text = suspended ? getString(R.string.note_resume) : !live() ? (ip == null ? getString(R.string.note_no_network) : ip + ":" + port)
+                : n == 0 ? getString(R.string.sees_nobody) : n == 1 ? getString(R.string.note_one) : getString(R.string.note_many, n);
         Notification.Builder b = new Notification.Builder(this, "partage")
                 .setSmallIcon(R.drawable.ic_cast).setColor(0xFF1B3FD6).setContentTitle(title).setContentText(text)
-                .setContentIntent(open()).setOngoing(true).addAction(action("Arrêter", command(1, STOP)));
-        if (dark()) b.addAction(action("Rallumer l’écran", command(3, LIGHT)));
+                .setContentIntent(open()).setOngoing(true).addAction(action(getString(R.string.stop), command(1, STOP)));
+        if (dark()) b.addAction(action(getString(R.string.note_light), command(3, LIGHT)));
         return b.build();
     }
 
     private Notification resumeNote() {
         return new Notification.Builder(this, "demandes")
                 .setSmallIcon(R.drawable.ic_cast).setColor(0xFF1B3FD6)
-                .setContentTitle("Partage en attente").setContentText(phoneLocked() ? "Déverrouillez, puis acceptez la demande d’Android." : "Touchez ici, puis acceptez la demande d’Android.")
+                .setContentTitle(getString(R.string.on_hold)).setContentText(phoneLocked() ? getString(R.string.note_unlock) : getString(R.string.note_tap))
                 .setContentIntent(open()).setAutoCancel(true)
-                .addAction(action("Arrêter", command(1, STOP))).build();
+                .addAction(action(getString(R.string.stop), command(1, STOP))).build();
     }
 
     private Notification requestNote(LocalServer.Viewer v) {
         return new Notification.Builder(this, "demandes")
                 .setSmallIcon(R.drawable.ic_cast).setColor(0xFF1B3FD6)
-                .setContentTitle(v.number + " : un ordinateur veut voir votre écran")
-                .setContentText(v.name + ". Vérifiez que le nombre est le même.")
+                .setContentTitle(getString(R.string.note_request, v.number))
+                .setContentText(getString(R.string.note_request_text, v.name))
                 .setContentIntent(open()).setAutoCancel(true).setTimeoutAfter(60000)
-                .addAction(action("Refuser", command(2, REFUSE))).addAction(action("Vérifier", open())).build();
+                .addAction(action(getString(R.string.refuse), command(2, REFUSE))).addAction(action(getString(R.string.note_check), open())).build();
     }
 }

@@ -2,6 +2,63 @@
 const $ = (id) => document.getElementById(id);
 const video = $('v'), ink = $('ink');
 
+// Textes : anglais, français, espagnol, portugais. La page suit la langue du navigateur.
+const LANGS = ['en', 'fr', 'es', 'pt'], TEXTS = {
+  connecting: ["Connecting to the phone", "Connexion au téléphone", "Conectando con el teléfono", "Conectando ao celular"],
+  moment: ["One moment.", "Un instant.", "Un momento.", "Um momento."],
+  again: ["Ask again", "Demander à nouveau", "Volver a pedir", "Pedir de novo"],
+  local: ["The video stays on your local network. It never goes over the internet.", "La vidéo reste sur votre réseau local. Elle ne passe pas par internet.", "El vídeo se queda en tu red local. No pasa por internet.", "O vídeo fica na sua rede local. Ele não passa pela internet."],
+  live: ["Live", "En direct", "En directo", "Ao vivo"],
+  paused: ["Paused", "En pause", "En pausa", "Em pausa"],
+  hidden: ["Screen hidden", "Écran masqué", "Pantalla oculta", "Tela oculta"],
+  locked: ["Phone locked", "Téléphone verrouillé", "Teléfono bloqueado", "Celular bloqueado"],
+  time: ["Duration", "Durée", "Duración", "Duração"],
+  size: ["Picture", "Image", "Imagen", "Imagem"],
+  lag: ["Playback delay", "Retard de lecture", "Retraso", "Atraso"],
+  wait: ["Waiting", "En attente", "En espera", "Aguardando"],
+  measuring: ["Measuring", "Mesure en cours", "Midiendo", "Medindo"],
+  coming: ["The picture is coming", "L’image arrive", "La imagen está llegando", "A imagem está chegando"],
+  cover_hidden: ["The phone is hiding its screen", "Écran masqué par le téléphone", "El teléfono oculta su pantalla", "O celular está ocultando a tela"],
+  cover_locked: ["Phone locked. Unlock it, then accept the sharing request it shows.", "Téléphone verrouillé. Déverrouillez-le, puis acceptez la demande de partage qui s’y affiche.", "Teléfono bloqueado. Desbloquéalo y acepta la solicitud que aparece.", "Celular bloqueado. Desbloqueie-o e aceite o pedido que aparece."],
+  sound_turn_on: ["Turn on sound", "Activer le son", "Activar el sonido", "Ativar o som"],
+  sound_on: ["Sound on", "Son activé", "Sonido activado", "Som ativado"],
+  sound_no: ["Continue without sound", "Continuer sans le son", "Seguir sin sonido", "Continuar sem som"],
+  sound_none: ["The phone isn’t sending sound.", "Le téléphone n’envoie pas de son.", "El teléfono no envía sonido.", "O celular não está enviando som."],
+  full: ["Full screen", "Plein écran", "Pantalla completa", "Tela cheia"],
+  turn: ["Rotate", "Pivoter", "Girar", "Girar"],
+  shot: ["Save a picture", "Capturer l’image", "Capturar la imagen", "Capturar a imagem"],
+  pen: ["Draw", "Annoter", "Dibujar", "Desenhar"],
+  wipe: ["Erase drawing", "Effacer les traits", "Borrar el dibujo", "Apagar o desenho"],
+  quit: ["Leave", "Quitter", "Salir", "Sair"],
+  confirm: ["Confirm on your phone", "Confirmez sur votre téléphone", "Confirma en tu teléfono", "Confirme no seu celular"],
+  confirm_text: ["Check that {phone} also shows the number {n}, then tap Allow.", "Vérifiez que {phone} affiche aussi le nombre {n}, puis touchez Autoriser.", "Comprueba que {phone} también muestra el número {n} y toca Permitir.", "Confira se {phone} também mostra o número {n} e toque em Permitir."],
+  old: ["Browser not supported", "Navigateur non compatible", "Navegador no compatible", "Navegador não compatível"],
+  old_text: ["Open this address in a recent version of Chrome, Edge, Firefox or Safari.", "Ouvrez cette adresse dans une version récente de Chrome, Edge, Firefox ou Safari.", "Abre esta dirección en una versión reciente de Chrome, Edge, Firefox o Safari.", "Abra este endereço em uma versão recente do Chrome, Edge, Firefox ou Safari."],
+  lost: ["Connection lost", "Connexion perdue", "Conexión perdida", "Conexão perdida"],
+  lost_text: ["Trying again in {n} s. Keep both devices on the same Wi-Fi. If the address has changed, type the one shown on the phone.", "Nouvel essai dans {n} s. Gardez les deux appareils sur le même Wi-Fi. Si l’adresse a changé, tapez celle qu’affiche le téléphone.", "Nuevo intento en {n} s. Mantén ambos dispositivos en la misma red Wi-Fi. Si la dirección cambió, escribe la que muestra el teléfono.", "Nova tentativa em {n} s. Mantenha os dois aparelhos no mesmo Wi-Fi. Se o endereço mudou, digite o que aparece no celular."],
+  retry: ["Try now", "Réessayer maintenant", "Reintentar ahora", "Tentar agora"],
+  left: ["You left the share", "Vous avez quitté le partage", "Has salido", "Você saiu do compartilhamento"],
+  left_text: ["The phone no longer sends anything to this computer.", "Le téléphone n’envoie plus rien à cet ordinateur.", "El teléfono ya no envía nada a este ordenador.", "O celular não envia mais nada a este computador."],
+  end: ["Sharing ended", "Partage terminé", "El teléfono dejó de compartir", "Compartilhamento encerrado"],
+  end_text: ["The phone stopped sharing. You can close this tab.", "Le téléphone a arrêté le partage. Vous pouvez fermer cet onglet.", "Puedes cerrar esta pestaña.", "O celular parou de compartilhar. Você pode fechar esta aba."],
+  stopped: ["Sharing stopped", "Partage arrêté", "Pantalla detenida", "Compartilhamento interrompido"],
+  stopped_text: ["The phone stayed locked too long. Start sharing again from the phone.", "Le téléphone est resté verrouillé trop longtemps. Relancez le partage depuis le téléphone.", "El teléfono estuvo bloqueado demasiado tiempo. Vuelve a compartir desde el teléfono.", "O celular ficou bloqueado por muito tempo. Compartilhe de novo pelo celular."],
+  denied: ["Request refused", "Demande refusée", "Solicitud rechazada", "Pedido recusado"],
+  denied_text: ["The phone’s owner did not accept this computer.", "Le propriétaire du téléphone n’a pas accepté cet ordinateur.", "El dueño del teléfono no aceptó este ordenador.", "O dono do celular não aceitou este computador."],
+  timeout: ["No answer", "Pas de réponse", "Sin respuesta", "Sem resposta"],
+  timeout_text: ["Nobody answered on the phone.", "Personne n’a répondu sur le téléphone.", "Nadie respondió en el teléfono.", "Ninguém respondeu no celular."],
+  busy: ["Another request is pending", "Une autre demande est en cours", "Hay otra solicitud en curso", "Há outro pedido em andamento"],
+  busy_text: ["Wait until it is handled on the phone, then try again.", "Attendez qu’elle soit traitée sur le téléphone, puis réessayez.", "Espera a que se atienda en el teléfono y vuelve a intentarlo.", "Espere ele ser atendido no celular e tente de novo."],
+  three: ["Already three computers", "Déjà trois ordinateurs", "Ya hay tres ordenadores", "Já há três computadores"],
+  three_text: ["One computer must leave to make room for you.", "Un ordinateur doit quitter le partage pour vous laisser la place.", "Un ordenador debe salir para dejarte sitio.", "Um computador precisa sair para abrir espaço."],
+  blocked: ["Computer blocked", "Ordinateur bloqué", "Ordenador bloqueado", "Computador bloqueado"],
+  blocked_text: ["Too many refused requests. Start sharing again from the phone.", "Trop de demandes refusées. Relancez le partage depuis le téléphone.", "Demasiadas solicitudes rechazadas. Vuelve a compartir desde el teléfono.", "Muitos pedidos recusados. Compartilhe de novo pelo celular."],
+};
+const lang = (navigator.languages || [navigator.language]).map((l) => l.slice(0, 2).toLowerCase()).find((l) => LANGS.includes(l)) || 'en';
+const T = (key, values = {}) => TEXTS[key][LANGS.indexOf(lang)].replace(/\{(\w+)\}/g, (_, k) => values[k]);
+document.documentElement.lang = lang;
+for (const e of document.querySelectorAll('[data-t]')) e.textContent = T(e.dataset.t);
+
 // ------------------------------------------------------------------ MP4 fragmenté
 // Le téléphone envoie du H.264 brut. On l'emballe en MP4 pour Media Source Extensions,
 // qui fonctionne en HTTP local, contrairement à WebCodecs.
@@ -75,7 +132,7 @@ function openVideo(cfg) {
   $('size').textContent = dims[0] + ' × ' + dims[1];
   const type = 'video/mp4; codecs="avc1.' + [...sps.subarray(1, 4)].map((x) => x.toString(16).padStart(2, '0')).join('') + '"';
   const MS = window.MediaSource || window.ManagedMediaSource;
-  if (!MS || !MS.isTypeSupported(type)) { quiet = true; ws && ws.close(); return say('bad', '!', 'Navigateur non compatible', 'Ouvrez cette adresse dans une version récente de Chrome, Edge, Firefox ou Safari.'); }
+  if (!MS || !MS.isTypeSupported(type)) { quiet = true; ws && ws.close(); return say('bad', '!', T('old'), T('old_text')); }
   queue = [initSegment(sps, pps, dims[0], dims[1])]; clock = 0; lastPts = null; ready = false;
   const mine = ms = new MS(); sb = null;
   if (!window.MediaSource) video.disableRemotePlayback = true;
@@ -145,7 +202,7 @@ $('snd').onclick = $('askon').onclick = () => {
   asked = true; $('ask').hidden = true;
   if (!audio) { audio = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 48000 }); gain = audio.createGain(); gain.connect(audio.destination); }
   audio.resume(); soundOn = !soundOn; gain.gain.value = soundOn ? 1 : 0; tellSound();
-  $('snd').setAttribute('aria-pressed', soundOn); $('snd').lastElementChild.textContent = soundOn ? 'Son activé' : 'Activer le son';
+  $('snd').setAttribute('aria-pressed', soundOn); $('snd').lastElementChild.textContent = T(soundOn ? 'sound_on' : 'sound_turn_on');
 };
 
 // ------------------------------------------------------------------ connexion
@@ -157,19 +214,21 @@ let token = keep(sessionStorage, 'reflet-token') || '', ws = null, quiet = false
 function say(cls, art, title, text, again) {
   $('live').hidden = true; $('msg').hidden = false;
   if (document.fullscreenElement) document.exitFullscreen();
-  $('art').className = cls; $('art').textContent = art; $('title').textContent = title; $('text').textContent = text;
+  $('scene').className = cls; $('art').hidden = art === ''; $('art').textContent = art; $('title').textContent = title; $('text').textContent = text;
   $('again').hidden = !again; if (again) $('again').textContent = again;
 }
 function forget() { token = ''; keep(sessionStorage, 'reflet-token', ''); began = 0; }
 const ENDS = {
-  end: ['off', '✓', 'Partage terminé', 'Le téléphone a arrêté le partage. Vous pouvez fermer cet onglet.'],
-  locked: ['off', '✓', 'Partage arrêté', 'Le téléphone est resté verrouillé trop longtemps. Relancez le partage depuis le téléphone.'],
-  denied: ['off', '×', 'Demande refusée', 'Le propriétaire du téléphone n’a pas accepté cet ordinateur.'],
-  timeout: ['off', '…', 'Pas de réponse', 'Personne n’a répondu sur le téléphone.'],
-  busy: ['off', '…', 'Une autre demande est en cours', 'Attendez qu’elle soit traitée sur le téléphone, puis réessayez.'],
-  full: ['off', '3', 'Déjà trois ordinateurs', 'Un ordinateur doit quitter le partage pour vous laisser la place.'],
-  blocked: ['bad', '×', 'Ordinateur bloqué', 'Trop de demandes refusées. Relancez le partage depuis le téléphone.'],
+  end: ['off', '', T('end'), T('end_text')],
+  locked: ['off', '', T('stopped'), T('stopped_text')],
+  denied: ['off', '×', T('denied'), T('denied_text')],
+  timeout: ['off', '…', T('timeout'), T('timeout_text')],
+  busy: ['off', '…', T('busy'), T('busy_text')],
+  full: ['off', '3', T('three'), T('three_text')],
+  blocked: ['bad', '×', T('blocked'), T('blocked_text')],
 };
+let cover = 'coming';
+function setCover(key) { cover = key; $('cover').hidden = false; $('cover').textContent = T(key); }
 function connect() {
   clearTimeout(timer); quiet = false;
   const w = ws = new WebSocket('ws://' + location.host + '/ws'); w.binaryType = 'arraybuffer'; heard = Date.now();
@@ -183,17 +242,17 @@ function connect() {
       return;
     }
     const m = JSON.parse(e.data);
-    if (m.t === 'wait') { tries = 0; say('', m.n, 'Confirmez sur votre téléphone', 'Vérifiez que ' + m.phone + ' affiche aussi le nombre ' + m.n + ', puis touchez Autoriser.'); }
+    if (m.t === 'wait') { tries = 0; say('', m.n, T('confirm'), T('confirm_text', m)); }
     else if (m.t === 'ok') {
       tries = 0; token = m.token; keep(sessionStorage, 'reflet-token', token); began = began || Date.now();
-      $('phone').textContent = m.phone; $('msg').hidden = true; $('live').hidden = false; $('cover').hidden = false; $('cover').textContent = 'L’image arrive'; fit(); if (soundOn) tellSound();
+      $('phone').textContent = m.phone; $('msg').hidden = true; $('live').hidden = false; setCover('coming'); fit(); if (soundOn) tellSound();
     } else if (m.t === 'state') state(m);
-    else if (ENDS[m.t]) { quiet = true; if (m.t !== 'full' && m.t !== 'busy') forget(); say(...ENDS[m.t], 'Demander à nouveau'); }
+    else if (ENDS[m.t]) { quiet = true; if (m.t !== 'full' && m.t !== 'busy') forget(); say(...ENDS[m.t], T('again')); }
   };
   w.onclose = () => {
     if (w !== ws || quiet) return;
     const wait = Math.min(5, 1 + tries++);
-    say('bad', '!', 'Connexion perdue', 'Nouvel essai dans ' + wait + ' s. Gardez les deux appareils sur le même Wi-Fi. Si l’adresse a changé, tapez celle qu’affiche le téléphone.', 'Réessayer maintenant');
+    say('bad', '!', T('lost'), T('lost_text', { n: wait }), T('retry'));
     timer = setTimeout(connect, wait * 1000);
   };
 }
@@ -202,13 +261,13 @@ setInterval(() => { if (ws && ws.readyState === 1) ws.send('ping'); }, 3000);
 let held = false;
 function state(m) {
   held = m.hidden; if (m.locked) $('ask').hidden = true; else askSound(m.sound);
-  const s = $('status'); s.textContent = m.locked ? 'Téléphone verrouillé' : m.hidden ? 'Écran masqué' : m.paused ? 'En pause' : 'En direct'; s.classList.toggle('still', m.hidden || m.paused);
-  if (m.locked) { $('cover').hidden = false; $('cover').textContent = 'Téléphone verrouillé. Déverrouillez-le, puis acceptez la demande de partage qui s’y affiche.'; }
-  else if (m.hidden) { $('cover').hidden = false; $('cover').textContent = 'Écran masqué par le téléphone'; }
-  else if (/^(Écran|Téléphone)/.test($('cover').textContent)) { if (m.paused) $('cover').textContent = 'En pause'; else $('cover').textContent = 'L’image arrive'; }
+  const s = $('status'); s.textContent = T(m.locked ? 'locked' : m.hidden ? 'hidden' : m.paused ? 'paused' : 'live'); s.classList.toggle('still', m.hidden || m.paused);
+  if (m.locked) setCover('cover_locked');
+  else if (m.hidden) setCover('cover_hidden');
+  else if (cover !== 'coming' && cover !== 'paused') { const shown = !$('cover').hidden; setCover(m.paused ? 'paused' : 'coming'); $('cover').hidden = !shown; }
 }
 $('again').onclick = connect;
-$('quit').onclick = () => { quiet = true; ws.close(); forget(); say('off', '✓', 'Vous avez quitté le partage', 'Le téléphone n’envoie plus rien à cet ordinateur.', 'Demander à nouveau'); };
+$('quit').onclick = () => { quiet = true; ws.close(); forget(); say('off', '', T('left'), T('left_text'), T('again')); };
 setInterval(() => { if (began) { const s = Math.floor((Date.now() - began) / 1000); $('time').textContent = [...(s >= 3600 ? [Math.floor(s / 3600)] : []), Math.floor(s / 60) % 60, s % 60].map((x) => String(x).padStart(2, '0')).join(':'); } }, 500);
 
 // ------------------------------------------------------------------ outils
@@ -238,5 +297,5 @@ const at = (e) => [e.offsetX / ink.clientWidth * ink.width, e.offsetY / ink.clie
 ink.onpointerdown = (e) => { ink.setPointerCapture(e.pointerId); pt = at(e); };
 ink.onpointermove = (e) => { if (!pt) return; const p = at(e), x = ink.getContext('2d'); x.strokeStyle = '#FF3D14'; x.lineWidth = Math.max(...dims) / 160; x.lineCap = 'round'; x.beginPath(); x.moveTo(...pt); x.lineTo(...p); x.stroke(); pt = p; };
 ink.onpointerup = ink.onpointercancel = () => { pt = null; };
-say('', '', 'Connexion au téléphone', 'Un instant.');
+say('', '', T('connecting'), T('moment'));
 connect();
