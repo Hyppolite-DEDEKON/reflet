@@ -34,6 +34,7 @@ WHY THESE PERMISSIONS
 • Microphone: Android requires it to send app sound. Reflet never listens to the microphone. You can decline and share without sound.
 • Notifications: to see requests from computers and stop sharing.
 • Display over other apps: optional, for the dark screen and for resuming after a lock.
+• Do Not Disturb: optional, to hide notifications while sharing.
 
 GOOD TO KNOW
 • Reflet shows your screen. It does not let the computer control the phone.

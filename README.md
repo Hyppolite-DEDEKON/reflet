@@ -23,5 +23,6 @@ Il faut Java, ffmpeg, Chrome et Playwright pour Python. Les vidéos sont du H.26
 
 - La page est en HTTP : la vidéo n'est pas chiffrée par l'app. À utiliser sur un réseau de confiance.
 - Android 15 et plus coupe la capture au verrouillage. Les ordinateurs restent connectés 10 minutes ; au déverrouillage, Reflet affiche la demande d'accord qu'Android impose à chaque reprise (ou une notification, sans l'autorisation « Superposition » donnée pour l'écran sombre).
+- « Masquer les notifications » active une règle « Ne pas déranger » pendant la capture (`Quiet.java`). Android laisse dans le volet les notifications du système.
 - Trois ordinateurs au maximum. Pas de partage hors du réseau local.
 - Police Schibsted Grotesk sous licence OFL (`assets/fonts/OFL.txt`).

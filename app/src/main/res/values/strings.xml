@@ -99,6 +99,10 @@
     <string name="phone_sound_text">Some apps block it</string>
     <string name="auto_stop">Automatic stop</string>
     <string name="auto_stop_text">After 10 min without a computer</string>
+    <string name="quiet">Hide notifications</string>
+    <string name="quiet_text">On both screens while sharing. Calls still come through</string>
+    <string name="quiet_live">Notifications are hidden on both screens, except calls.</string>
+    <string name="quiet_rule">Reflet sharing</string>
     <string name="after_lock">Resume after a lock</string>
     <string name="after_lock_on">Reflet opens when you unlock</string>
     <string name="after_lock_off">Allow Reflet to open when you unlock</string>

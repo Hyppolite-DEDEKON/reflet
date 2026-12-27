@@ -27,6 +27,8 @@ final class Prefs {
     void setSound(boolean v) { p.edit().putBoolean("sound", v).apply(); }
     boolean autoStop() { return p.getBoolean("autostop", true); }
     void setAutoStop(boolean v) { p.edit().putBoolean("autostop", v).apply(); }
+    boolean quiet() { return p.getBoolean("quiet", false); }
+    void setQuiet(boolean v) { p.edit().putBoolean("quiet", v).apply(); }
     int quality() { return p.getInt("quality", AUTO); }
     void setQuality(int v) { p.edit().putInt("quality", v).apply(); }
 

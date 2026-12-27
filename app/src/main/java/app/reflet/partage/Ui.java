@@ -165,6 +165,13 @@ final class Ui {
         t.addView(text(detail, 14, 400, text), at(WRAP, WRAP, 3));
         r.addView(t, weight(icon != 0 ? 14 : 0));
         if (right != null) r.addView(right);
+        if (right instanceof Switch) {
+            // Toute la ligne bascule le réglage, pas seulement le petit interrupteur.
+            final Switch s = (Switch) right;
+            tap(r, new Runnable() {
+                @Override public void run() { s.toggle(); }
+            });
+        }
         return r;
     }
 

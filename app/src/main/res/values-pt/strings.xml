@@ -99,6 +99,10 @@
     <string name="phone_sound_text">Alguns apps bloqueiam</string>
     <string name="auto_stop">Parada automática</string>
     <string name="auto_stop_text">Após 10 min sem computador</string>
+    <string name="quiet">Ocultar as notificações</string>
+    <string name="quiet_text">Nas duas telas ao compartilhar. As chamadas continuam</string>
+    <string name="quiet_live">As notificações estão ocultas nas duas telas, exceto as chamadas.</string>
+    <string name="quiet_rule">Reflet: compartilhar</string>
     <string name="after_lock">Retomar após o bloqueio</string>
     <string name="after_lock_on">O Reflet abre ao desbloquear</string>
     <string name="after_lock_off">Permita que o Reflet abra ao desbloquear</string>

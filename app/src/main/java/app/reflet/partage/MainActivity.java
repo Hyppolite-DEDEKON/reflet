@@ -68,6 +68,9 @@ public final class MainActivity extends Activity {
 
     @Override protected void onStart() {
         super.onStart();
+        // Retour des réglages d'Android sans l'autorisation : le réglage reste désactivé.
+        if (prefs.quiet() && !Quiet.allowed(this)) prefs.setQuiet(false);
+        if (ShareService.current == null) Quiet.set(this, false);
         ShareService.watcher = new Runnable() {
             @Override public void run() { refresh(); }
         };
@@ -188,6 +191,11 @@ public final class MainActivity extends Activity {
             Toast.makeText(this, R.string.toast_mic, Toast.LENGTH_LONG).show();
             startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null)));
         }
+    }
+
+    private void askQuiet() {
+        Toast.makeText(this, R.string.toast_overlay, Toast.LENGTH_LONG).show();
+        startSafely(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS), getString(R.string.toast_no_overlay));
     }
 
     private void toggleDark(ShareService s) {
@@ -655,6 +663,7 @@ public final class MainActivity extends Activity {
             add(p, r, 12);
         }
         text(p, none ? getString(R.string.reopen, s.ip() + ":" + s.port()) : getString(R.string.leave_app), 15, ui.liveText, 12);
+        if (prefs.quiet() && Quiet.possible() && Quiet.allowed(this)) text(p, getString(R.string.quiet_live), 15, ui.liveText, 8);
         if (Build.VERSION.SDK_INT >= 29 && prefs.sound() && !s.soundPossible() && !s.soundAllowed()) {
             text(p, getString(R.string.sound_missing), 15, ui.liveText, 18);
             add(p, ui.button(getString(R.string.sound_allow), Ui.WHITE, Ui.NIGHT_INK, new Runnable() {
@@ -838,6 +847,12 @@ public final class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 29) put(g, ui.item(0, getString(R.string.phone_sound), getString(R.string.phone_sound_text), soundSwitch()));
         put(g, ui.item(0, getString(R.string.auto_stop), getString(R.string.auto_stop_text), ui.toggle(getString(R.string.auto_stop), prefs.autoStop(), new Ui.Toggle() {
             @Override public void set(boolean on) { prefs.setAutoStop(on); }
+        })));
+        if (Quiet.possible()) put(g, ui.item(0, getString(R.string.quiet), getString(R.string.quiet_text), ui.toggle(getString(R.string.quiet), prefs.quiet() && Quiet.allowed(this), new Ui.Toggle() {
+            @Override public void set(boolean on) {
+                prefs.setQuiet(on);
+                if (on && !Quiet.allowed(MainActivity.this)) askQuiet();
+            }
         })));
         put(g, link(getString(R.string.after_lock), getString(Settings.canDrawOverlays(this) ? R.string.after_lock_on : R.string.after_lock_off), new Runnable() {
             @Override public void run() { askOverlay(); }

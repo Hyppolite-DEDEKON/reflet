@@ -99,6 +99,10 @@
     <string name="phone_sound_text">Certaines apps le bloquent</string>
     <string name="auto_stop">Arrêt automatique</string>
     <string name="auto_stop_text">Après 10 min sans ordinateur</string>
+    <string name="quiet">Masquer les notifications</string>
+    <string name="quiet_text">Sur les deux écrans pendant le partage. Les appels passent</string>
+    <string name="quiet_live">Les notifications sont masquées sur les deux écrans, sauf les appels.</string>
+    <string name="quiet_rule">Partage Reflet</string>
     <string name="after_lock">Reprise après verrouillage</string>
     <string name="after_lock_on">Reflet s’ouvre au déverrouillage</string>
     <string name="after_lock_off">Autorisez Reflet à s’ouvrir au déverrouillage</string>

@@ -99,6 +99,10 @@
     <string name="phone_sound_text">Algunas apps lo bloquean</string>
     <string name="auto_stop">Parada automática</string>
     <string name="auto_stop_text">Tras 10 min sin ordenador</string>
+    <string name="quiet">Ocultar las notificaciones</string>
+    <string name="quiet_text">En ambas pantallas al compartir. Las llamadas sí llegan</string>
+    <string name="quiet_live">Las notificaciones están ocultas en ambas pantallas, salvo las llamadas.</string>
+    <string name="quiet_rule">Reflet: compartir</string>
     <string name="after_lock">Reanudar tras el bloqueo</string>
     <string name="after_lock_on">Reflet se abre al desbloquear</string>
     <string name="after_lock_off">Permite que Reflet se abra al desbloquear</string>

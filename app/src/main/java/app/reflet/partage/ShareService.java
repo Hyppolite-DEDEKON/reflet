@@ -96,9 +96,18 @@ public final class ShareService extends Service implements LocalServer.Listener,
     @Override public void onCreate() {
         super.onCreate();
         prefs = new Prefs(this);
+        channels();
+    }
+
+    private void channels() {
         NotificationManager nm = notes();
         NotificationChannel a = new NotificationChannel("partage", getString(R.string.channel_share), NotificationManager.IMPORTANCE_LOW);
         NotificationChannel b = new NotificationChannel("demandes", getString(R.string.channel_requests), NotificationManager.IMPORTANCE_HIGH);
+        // Même notifications masquées, une demande d'ordinateur et le bouton « Arrêter » restent visibles.
+        if (Quiet.allowed(this)) {
+            a.setBypassDnd(true);
+            b.setBypassDnd(true);
+        }
         nm.createNotificationChannel(a);
         nm.createNotificationChannel(b);
     }
@@ -221,6 +230,7 @@ public final class ShareService extends Service implements LocalServer.Listener,
         main.removeCallbacksAndMessages(null);
         if (listening) unregisterReceiver(lockEvents);
         listening = false;
+        Quiet.set(this, false);
         endedDuration = elapsed();
         endedComputer = lastComputer;
         endedError = error;
@@ -265,6 +275,11 @@ public final class ShareService extends Service implements LocalServer.Listener,
     }
 
     private boolean capture(int code, Intent data) {
+        // Avant la première image, pour qu'aucune notification ne soit envoyée.
+        if (prefs.quiet()) {
+            channels();
+            Quiet.set(this, true);
+        }
         try {
             foreground(true);
             MediaProjectionManager m = (MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
@@ -295,6 +310,7 @@ public final class ShareService extends Service implements LocalServer.Listener,
         suspended = true;
         resumeOffered = false;
         suspendedSince = SystemClock.elapsedRealtime();
+        Quiet.set(this, false);
         // Sans autorisation, le son n'avait pas démarré : il pourra le faire à la reprise.
         soundBefore = sound || soundCapture == null;
         sound = false;
