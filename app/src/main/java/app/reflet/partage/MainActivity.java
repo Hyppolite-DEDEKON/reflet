@@ -867,6 +867,9 @@ public final class MainActivity extends Activity {
         put(g, link(getString(R.string.privacy), getString(R.string.privacy_text), new Runnable() {
             @Override public void run() { startSafely(new Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.privacy_url))), getString(R.string.privacy_url)); }
         }));
+        put(g, link(getString(R.string.open_source), getString(R.string.open_source_text), new Runnable() {
+            @Override public void run() { startSafely(new Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.source_url))), getString(R.string.source_url)); }
+        }));
         show("settings", null, p, ui.bg);
     }
 

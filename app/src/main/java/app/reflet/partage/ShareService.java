@@ -163,7 +163,7 @@ public final class ShareService extends Service implements LocalServer.Listener,
         Thread t = new Thread(new Runnable() {
             @Override public void run() {
                 try {
-                    opened[0] = s.start(address, 8080);
+                    opened[0] = s.start(address);
                 } catch (IOException e) {
                     Log.w("Reflet", "Serveur impossible", e);
                 }

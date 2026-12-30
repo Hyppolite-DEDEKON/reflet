@@ -112,6 +112,8 @@
     <string name="privacy">Política de privacidade</string>
     <string name="privacy_text">O que o Reflet faz com seus dados</string>
     <string name="privacy_url">https://evrarts.didavie.net/reflet/privacy</string>
+    <string name="open_source">Código aberto</string>
+    <string name="open_source_text">Ver o código no GitHub, licença GPL-3.0</string>
     <string name="toast_mic">Abra Permissões e permita o microfone.</string>
     <string name="toast_overlay">Permita o Reflet e volte aqui.</string>
     <string name="toast_no_overlay">Este celular não oferece essa permissão.</string>

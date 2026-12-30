@@ -112,6 +112,9 @@
     <string name="privacy">Privacy policy</string>
     <string name="privacy_text">What Reflet does with your data</string>
     <string name="privacy_url">https://evrarts.didavie.net/reflet/privacy</string>
+    <string name="open_source">Open source</string>
+    <string name="open_source_text">Read the code on GitHub, GPL-3.0 license</string>
+    <string name="source_url" translatable="false">https://github.com/Hyppolite-DEDEKON/reflet</string>
     <string name="toast_mic">Open Permissions, then allow the microphone.</string>
     <string name="toast_overlay">Allow Reflet, then come back here.</string>
     <string name="toast_no_overlay">This phone doesn’t offer this permission.</string>

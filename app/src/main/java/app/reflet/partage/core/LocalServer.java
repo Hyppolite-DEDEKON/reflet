@@ -81,10 +81,14 @@ public final class LocalServer {
 
     // ---------------------------------------------------------------- vie du serveur
 
-    /** N'écoute que sur l'adresse locale donnée, jamais sur les données mobiles. */
-    public int start(String ip, int firstPort) throws IOException {
+    /** Port tiré au hasard entre 7000 et 9999 : quatre chiffres à taper, et aucun port refusé par les navigateurs. */
+    public int start(String ip) throws IOException { return start(ip, 0); }
+
+    /** N'écoute que sur l'adresse locale donnée, jamais sur les données mobiles. fixedPort 0 : port au hasard. */
+    public int start(String ip, int fixedPort) throws IOException {
         IOException last = null;
-        for (int port = firstPort; port < firstPort + 10; port++) {
+        for (int i = 0; i < (fixedPort == 0 ? 20 : 1); i++) {
+            int port = fixedPort == 0 ? 7000 + random.nextInt(3000) : fixedPort;
             final ServerSocket s = new ServerSocket();
             try {
                 s.setReuseAddress(true);

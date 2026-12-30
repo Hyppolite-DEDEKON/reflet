@@ -2,7 +2,7 @@ Reflet shows your Android phone screen on a computer, with sound. All the comput
 
 HOW IT WORKS
 1. Connect your phone and computer to the same Wi-Fi.
-2. Tap “Partager mon écran” (Share my screen) and type the address shown into the computer’s browser.
+2. Tap “Share my screen” and type the address shown into the computer’s browser.
 3. Check that the same number appears on both devices, then allow the connection.
 
 WHAT IT’S FOR

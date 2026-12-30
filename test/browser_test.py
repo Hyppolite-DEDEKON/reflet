@@ -16,7 +16,7 @@ check('Host étranger refusé','403' in raw('GET / HTTP/1.1\r\nHost: evil.com\r\
 check('Origin étranger refusé','403' in raw('GET /ws HTTP/1.1\r\nHost: 127.0.0.1:18080\r\nOrigin: http://evil.com\r\nSec-WebSocket-Key: x\r\n\r\n'))
 check('Chemin inconnu refusé','404' in raw('GET /../AndroidManifest.xml HTTP/1.1\r\nHost: 127.0.0.1:18080\r\n\r\n'))
 with sync_playwright() as pw:
-    b=pw.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--autoplay-policy=user-gesture-required','--no-sandbox'])
+    b=pw.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/google-chrome'),args=['--autoplay-policy=user-gesture-required','--no-sandbox'])
     x=b.new_context(locale='fr-FR',viewport={'width':1280,'height':800}); g=x.new_page(); errs=[]; got=[]
     g.on('pageerror',lambda e:errs.append(str(e)))
     g.on('websocket',lambda w:w.on('framereceived',lambda d:got.append(d if isinstance(d,str) else len(d))))
@@ -47,6 +47,11 @@ with sync_playwright() as pw:
     check('Capture PNG',d.value.suggested_filename.endswith('.png'))
     k=len([l for l in log if l.startswith('REQ')]); g.reload(); time.sleep(3); a=T(); time.sleep(1.5); c=T()
     check('Reconnexion sans nouvelle demande',k==len([l for l in log if l.startswith('REQ')]) and c[0]>a[0]+1,str(c))
+    # Le port change à chaque partage : l'ordinateur doit garder son identifiant.
+    q=subprocess.Popen(['java','-cp',C,'ServerHarness',root+'/app/src/main/assets',A,B,'0'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True)
+    port=int(q.stdout.readline().split()[1]); check('Port au hasard entre 7000 et 9999',7000<=port<=9999,port)
+    o=x.new_page(); o.goto(f'http://127.0.0.1:{port}/'); o.wait_for_function("document.getElementById('title').textContent.startsWith('Confirmez')")
+    check('Même identifiant sur un autre port',o.evaluate('id')==g.evaluate('id')); o.close(); q.kill()
     # Deuxième ordinateur sur écran immobile
     cmd('still'); time.sleep(.5); y=b.new_context(locale='fr-FR',viewport={'width':1280,'height':800}); h=y.new_page(); h.goto(U); time.sleep(1.5); cmd('ok'); time.sleep(3)
     check('2e ordinateur, écran immobile : image visible',h.evaluate("document.getElementById('v').videoWidth")==1600 and not h.is_visible('#cover')); h.screenshot(path='/tmp/s5.png'); cmd('move')

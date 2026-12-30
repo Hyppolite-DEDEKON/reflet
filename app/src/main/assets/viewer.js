@@ -208,7 +208,9 @@ $('snd').onclick = $('askon').onclick = () => {
 // ------------------------------------------------------------------ connexion
 const hex = () => [...crypto.getRandomValues(new Uint8Array(16))].map((x) => x.toString(16).padStart(2, '0')).join('');
 const keep = (s, k, v) => { try { if (v !== undefined) s.setItem(k, v); return s.getItem(k); } catch (e) { return null; } };
-const id = keep(localStorage, 'reflet-id') || keep(localStorage, 'reflet-id', hex()) || hex();
+// Le port change à chaque partage : un cookie reste lisible d'un port à l'autre, pas localStorage.
+const saved = /(?:^|; )reflet-id=([0-9a-f]{32})/.exec(document.cookie), id = saved ? saved[1] : hex();
+document.cookie = 'reflet-id=' + id + '; Max-Age=34560000; Path=/; SameSite=Strict';
 let token = keep(sessionStorage, 'reflet-token') || '', ws = null, quiet = false, tries = 0, began = 0, timer, heard = 0;
 
 function say(cls, art, title, text, again) {

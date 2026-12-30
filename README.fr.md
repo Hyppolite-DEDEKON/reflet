@@ -96,7 +96,7 @@ MediaProjection → MediaCodec (H.264) → LocalServer → WebSocket → fragmen
 Capture du son  → PCM 48 kHz stéréo  → LocalServer → WebSocket → Web Audio
 ```
 
-1. Le téléphone ouvre un petit serveur HTTP et WebSocket sur son adresse locale (port 8080, ou l'un des neuf suivants s'il est pris).
+1. Le téléphone ouvre un petit serveur HTTP et WebSocket sur son adresse locale (port tiré au hasard entre 7000 et 9999, différent à chaque partage).
 2. L'encodeur H.264 matériel du téléphone compresse l'écran.
 3. La page emballe le H.264 brut en MP4 fragmenté et le lit avec Media Source Extensions. WebCodecs serait plus simple, mais les navigateurs le réservent aux pages sécurisées, pas à une adresse locale en HTTP.
 4. Quand un ordinateur ne suit plus, Reflet saute jusqu'à la prochaine image complète, pour que le retard ne s'accumule pas. En qualité auto, il réduit aussi le débit, puis le remonte.
