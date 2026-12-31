@@ -1,0 +1,43 @@
+Reflet muestra la pantalla de tu teléfono Android en un ordenador, con sonido. En el ordenador basta un navegador reciente: sin programas que instalar, sin cables y sin cuenta.
+
+CÓMO FUNCIONA
+1. Conecta el teléfono y el ordenador a la misma red Wi-Fi.
+2. Toca «Compartir mi pantalla» y escribe en el navegador del ordenador la dirección que aparece.
+3. Comprueba que se muestra el mismo número en ambos lados y permite la conexión.
+
+PARA QUÉ SIRVE
+• Mostrar una aplicación o fotos en una pantalla más grande
+• Hacer una demostración o dar una clase
+• Seguir un juego o un vídeo en el ordenador
+• Ayudar a alguien que está a tu lado
+
+EN EL ORDENADOR
+• Imagen a pantalla completa, que puedes girar
+• Sonido de las aplicaciones (Android 10 y posteriores)
+• Captura de la imagen
+• Anotaciones para señalar un detalle
+• Hasta tres ordenadores a la vez
+
+EN EL TELÉFONO
+• Pausa, pantalla oculta o sin sonido con un toque
+• Pantalla oscura: baja el brillo del teléfono y el ordenador sigue viendo la imagen
+• Calidad automática, fluida o nítida
+• Una notificación permite dejar de compartir en cualquier momento
+
+TÚ TIENES EL CONTROL
+• Nadie ve tu pantalla sin tu permiso.
+• La imagen va directamente del teléfono al ordenador, sin pasar por un servidor de internet.
+• ¿Sin Wi-Fi? La zona Wi-Fi del teléfono también sirve.
+• En español, francés, inglés y portugués, con tema claro y tema oscuro.
+
+POR QUÉ ESTOS PERMISOS
+• Micrófono: Android lo exige para transmitir el sonido de las aplicaciones. Reflet nunca escucha el micrófono. Puedes rechazarlo y compartir sin sonido.
+• Notificaciones: para ver las solicitudes de los ordenadores y dejar de compartir.
+• Mostrar sobre otras aplicaciones: opcional, para la pantalla oscura y para reanudar tras un bloqueo.
+• No molestar: opcional, para ocultar las notificaciones mientras compartes.
+
+CONVIENE SABER
+• Reflet muestra la pantalla, pero no permite controlar el teléfono desde el ordenador.
+• Algunas aplicaciones bloquean la captura de su imagen o de su sonido.
+• En Android 15 y posteriores, bloquear el teléfono interrumpe la imagen. Al desbloquearlo, Android vuelve a pedir tu permiso.
+• El vídeo no se cifra en la red local: usa una red Wi-Fi de confianza.

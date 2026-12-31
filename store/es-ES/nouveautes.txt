@@ -1,0 +1,1 @@
+Primera versión de Reflet: comparte la pantalla y el sonido de tu teléfono con un ordenador, desde un simple navegador.

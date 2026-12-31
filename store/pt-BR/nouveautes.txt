@@ -1,0 +1,1 @@
+Primeira versão do Reflet: compartilhe a tela e o som do seu celular com um computador, usando apenas um navegador.

@@ -133,8 +133,9 @@ public final class ShareService extends Service implements LocalServer.Listener,
         current = this;
         endedDuration = -1;
         endedError = null;
-        foreground(false);
+        // L'adresse d'abord : Android affiche plus tard la notification donnée ici, sans ses mises à jour.
         openServer();
+        foreground(false);
         idleSince = SystemClock.elapsedRealtime();
         IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_OFF);
         f.addAction(Intent.ACTION_USER_PRESENT);
@@ -208,6 +209,7 @@ public final class ShareService extends Service implements LocalServer.Listener,
                 if (server != null) server.stop();
                 clearRequest();
                 openServer();
+                foreground(false);
                 changed();
             }
             if (suspended && SystemClock.elapsedRealtime() - suspendedSince > IDLE_LIMIT) {

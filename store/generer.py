@@ -1,5 +1,5 @@
-"""Images de la fiche Google Play : python3 store/generer.py CAPTURES NAVIGATEUR (demande Playwright et Pillow).
-CAPTURES contient, pour fr et en : frpc-live.png (1920 × 1200), fraddress.png, frrequest.png, frlive.png."""
+"""Images de la fiche Google Play : python3 store/generer.py CAPTURES NAVIGATEUR [LANGUES] (demande Playwright et Pillow).
+CAPTURES contient, pour fr, en, es et pt : frpc-live.png (1920 × 1200), fraddress.png, frrequest.png, frlive.png."""
 import base64, io, os, re, sys
 from PIL import Image
 from playwright.sync_api import sync_playwright
@@ -21,7 +21,10 @@ def trait(n):
 icone='<svg width=512 height=512 style="display:block" viewBox="18 18 72 72">'+trait('bg')+'<g transform="translate(54 54) scale(1.1) translate(-54 -54)">'+trait('fg')+'</g></svg>'
 SHOTS=[('pc-live',(480,0,1920,1200)),('address',None),('request',None),('live',None)]
 T={'fr-FR':(['Votre téléphone, en grand sur l’ordinateur','Tapez l’adresse dans le navigateur','Personne ne regarde sans votre accord','Pause, masquer, son : vous décidez'],'L’écran de votre téléphone sur l’ordinateur','Un navigateur suffit.'),
-   'en-US':(['Your phone, bigger on your computer','Type the address in your browser','Nobody watches without your approval','Pause, hide, sound: you decide'],'Your phone screen on your computer','All it takes is a browser.')}
+   'en-US':(['Your phone, bigger on your computer','Type the address in your browser','Nobody watches without your approval','Pause, hide, sound: you decide'],'Your phone screen on your computer','All it takes is a browser.'),
+   'es-ES':(['Tu móvil, en grande en el ordenador','Escribe la dirección en el navegador','Nadie mira sin tu permiso','Pausa, ocultar, sonido: tú decides'],'La pantalla de tu móvil en el ordenador','Basta un navegador.'),
+   'pt-BR':(['Seu celular, maior no computador','Digite o endereço no navegador','Ninguém vê sem a sua permissão','Pausar, ocultar, som: você decide'],'A tela do seu celular no computador','Basta um navegador.')}
+if sys.argv[3:]: T={l:T[l] for l in sys.argv[3:]}
 FOND=[('#FF6A45','#10141C'),('#DDE4FF','#10141C'),('#1B3FD6','#fff'),('#DDE4FF','#10141C')]
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path=NAV); g=b.new_page()

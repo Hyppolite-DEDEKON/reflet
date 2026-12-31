@@ -1,0 +1,43 @@
+O Reflet mostra a tela do seu celular Android em um computador, com som. No computador, basta um navegador recente: nenhum programa para instalar, nenhum cabo e nenhuma conta.
+
+COMO FUNCIONA
+1. Conecte o celular e o computador à mesma rede Wi-Fi.
+2. Toque em “Compartilhar minha tela” e digite no navegador do computador o endereço exibido.
+3. Confira se o mesmo número aparece dos dois lados e permita a conexão.
+
+PARA QUE SERVE
+• Mostrar um app ou fotos em uma tela maior
+• Fazer uma demonstração ou dar uma aula
+• Acompanhar um jogo ou um vídeo no computador
+• Ajudar alguém que está ao seu lado
+
+NO COMPUTADOR
+• Imagem em tela cheia, que você pode girar
+• Som dos apps (Android 10 e versões mais recentes)
+• Captura da imagem
+• Anotações para destacar um detalhe
+• Até três computadores ao mesmo tempo
+
+NO CELULAR
+• Pausa, tela oculta ou som desativado com um toque
+• Tela escura: o brilho do celular diminui e o computador continua vendo a imagem
+• Qualidade automática, fluida ou nítida
+• Uma notificação permite parar de compartilhar a qualquer momento
+
+VOCÊ ESTÁ NO CONTROLE
+• Ninguém vê sua tela sem a sua permissão.
+• A imagem vai direto do celular para o computador, sem passar por um servidor na internet.
+• Sem Wi-Fi? O ponto de acesso do celular também serve.
+• Em português, inglês, francês e espanhol, com tema claro e tema escuro.
+
+POR QUE ESSAS PERMISSÕES
+• Microfone: o Android exige essa permissão para transmitir o som dos apps. O Reflet nunca ouve o microfone. Você pode recusar e compartilhar sem som.
+• Notificações: para ver os pedidos dos computadores e parar de compartilhar.
+• Sobrepor a outros apps: opcional, para a tela escura e para retomar após um bloqueio.
+• Não perturbe: opcional, para ocultar as notificações durante o compartilhamento.
+
+BOM SABER
+• O Reflet mostra a tela, mas não permite controlar o celular pelo computador.
+• Alguns apps bloqueiam a captura da própria imagem ou do próprio som.
+• No Android 15 e versões mais recentes, bloquear o celular interrompe a imagem. Ao desbloquear, o Android pede sua permissão novamente.
+• O vídeo não é criptografado na rede local: use uma rede Wi-Fi de confiança.
